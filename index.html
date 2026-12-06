@@ -169,6 +169,12 @@ footer.app .credit{font-weight:800;color:var(--text)}
   nav.tabs{padding:.5rem .6rem .6rem}
   .tab{padding:.5rem .7rem;font-size:.88rem}
 }
+/* v1.7 — شاشة التنبيه */
+.doubt-screen{border:2px solid var(--warn);background:linear-gradient(180deg,var(--warn-bg),var(--surface) 55%)}
+.doubt-item{border:1.5px solid var(--warn);border-radius:.8rem;padding:.6rem .8rem;margin-top:.5rem;background:var(--surface)}
+.doubt-item.resolved{opacity:.55}
+.doubt-ic{width:1.4em;height:1.4em;vertical-align:-.3em}
+.note-row td{vertical-align:middle}
 </style>
 <style>
 .logo-img{height:54px;width:54px;object-fit:cover;border-radius:14px;border:2px solid var(--gold);background:#fff;flex:none}
@@ -279,7 +285,7 @@ footer.app .credit{font-weight:800;color:var(--text)}
   <div class="steps">
     <div class="step">
       <h3><span class="num">1</span>استيراد الوثيقة الرسمية (إكسيل)</h3>
-      <p class="small muted">يُقرأ الملف كاملًا بكل أوراقه، وتُعرض قائمة الأوراق بما اكتُشف في سطر عنوان كل ورقة (السنة / الفوج / المادة) لتختار ما يُعالج — وبيانات كل ورقة تُحفظ منفصلة. التفريغ صارم: يُطابَق كل تلميذ برقم تعريفه أولًا ثم بلقبه واسمه كاملين بعد التطبيع، ويُسقَط ببياناته كاملة؛ وأي تعارض في الهوية يظهر في قائمة «غير المطابقة» مع سببه ولا يُدمج بصمت، ويُختم كل استيراد بتقرير «مستورد X من Y».</p>
+      <p class="small muted">يُقرأ الملف كاملًا بكل أوراقه، وتُعرض قائمة الأوراق بما اكتُشف في سطر عنوان كل ورقة (السنة / الفوج / المادة) لتختار ما يُعالج — وبيانات كل ورقة تُحفظ منفصلة. التفريغ صارم: يُطابَق كل تلميذ برقم تعريفه أولًا ثم بلقبه واسمه كاملين بعد التطبيع، ويُسقَط ببياناته كاملة؛ وأي تعارض في الهوية يظهر في قائمة «غير المطابقة» مع سببه ولا يُدمج بصمت، ويُختم كل استيراد بتقرير «مستورد X من Y». زر «استيراد ذكي» يستورد الملف والصور معًا ويتعرّف على المواد آليًا — الواضح يُعتمد بصمت، والمشكوك يظهر في «شاشة التنبيه» فقط.</p>
       <div class="row">
         <label class="btn" for="file-xlsx"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>اختيار ملف إكسيل رسمي</label>
         <input type="file" id="file-xlsx" accept=".xlsx,.xls" class="hidden">
@@ -287,14 +293,17 @@ footer.app .credit{font-weight:800;color:var(--text)}
         <button class="btn soft" id="btn-import-first-tab" type="button">إدراج كل التلاميذ حسب التبويب الأول</button>
         <button class="btn soft" id="btn-import-all-sheets" type="button">معالجة كل الأوراق دفعة واحدة</button>
         <button class="btn soft" id="btn-dig-mapping" type="button">ربط الأعمدة</button>
+        <button class="btn" id="btn-smart-import" type="button">استيراد ذكي</button>
+        <input type="file" id="file-smart" accept=".xlsx,.xls,image/*,.pdf" multiple class="hidden">
         <span class="small muted" id="xlsx-status">لا توجد وثيقة في ذاكرة الجلسة — تُعرض بيانات وهمية موسومة «(مثال)» للتجربة.</span>
       </div>
+      <div id="smart-summary" class="mt"></div>
       <div id="sheet-list" class="mt"></div>
     </div>
 
     <div class="step">
       <h3><span class="num">2</span>ترحيل النقاط من كشف ورقي</h3>
-      <p class="small muted">أرفق صورة أو أكثر دفعة واحدة — كل صورة لقسم من أقسام ملف الإكسيل (أساتذة الفرنسية والإنجليزية والبدنية يرفقون صورة لكل قسم). القراءة بالذكاء الاصطناعي (Gemini Vision بمفتاحك المحفوظ على جهازك) تقرأ كل عمود علامات في الصورة وتوزّع كل علامة في مادتها، مع جدول تحقق يبيّن وجهة كل علامة قبل الترحيل. المطابقة الذكية بالرقم التعريفي أولًا ثم بالاسم بعد تطبيعه (تشكيل ومسافات وترتيب). <b>المراجعة البشرية إلزامية قبل أي اعتماد.</b> بدون مفتاح Gemini تعرض المنصة الصورة فقط ولا تقرأ منها أي علامة — وستظهر رسالة صريحة بذلك بدل الفشل الصامت. تُقرأ الصور ورقة ورقة بالترتيب: راجع الأولى واعتمدها ثم تُقرأ التالية تلقائيًا.</p>
+      <p class="small muted">أرفق صورة أو أكثر دفعة واحدة — كل صورة لقسم من أقسام ملف الإكسيل (أساتذة الفرنسية والإنجليزية والبدنية يرفقون صورة لكل قسم). القراءة بالذكاء الاصطناعي (Gemini Vision بمفتاحك المحفوظ على جهازك) تقرأ كل عمود علامات في الصورة وتوزّع كل علامة في مادتها، مع جدول تحقق يبيّن وجهة كل علامة قبل الترحيل. المطابقة الذكية بالرقم التعريفي أولًا ثم بالاسم بعد تطبيعه (تشكيل ومسافات وترتيب). <b>المراجعة البشرية إلزامية قبل أي اعتماد.</b> بدون مفتاح Gemini تعرض المنصة الصورة فقط ولا تقرأ منها أي علامة — وستظهر رسالة صريحة بذلك بدل الفشل الصامت. تُقرأ الصور ورقة ورقة بالترتيب: راجع الأولى واعتمدها ثم تُقرأ التالية تلقائيًا. وفي «الاستيراد الذكي» تُقرأ كل صورة وتُوجَّه علاماتها آليًا إلى تلاميذها ومكوّناتها — ولا يظهر لك إلا ما فيه شك في «شاشة التنبيه».</p>
       <div class="row">
         <label class="btn ghost" for="file-scan"><svg class="ic" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>اختيار صورة أو أكثر (كل صورة لقسم)</label>
         <input type="file" id="file-scan" accept="image/*,.pdf" multiple class="hidden">
@@ -333,7 +342,19 @@ footer.app .credit{font-weight:800;color:var(--text)}
     </div>
   </div>
 
-  <div class="card" id="appr-card">
+    <div class="card doubt-screen hidden" id="doubt-screen">
+    <h2><svg class="ic" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>شاشة التنبيه — راجع ما فيه شك فقط</h2>
+    <p class="lead">هذه الشاشة تعرض <b>فقط</b> ما فيه شك — كل ما عداه اعتُمد آليًا بصمت ولا يظهر هنا ولا يوقف شيئًا. لكل عنصر: نوع الشك، والتلميذ والمادة والمكوّن، والقيمة المقروءة، و<b>سبب الشك</b>، وإجراء (تصحيح داخل السطر / قبول / إسناد / ربط يدوي / تخطّي).</p>
+    <div class="row"><span class="badge b-warn" id="doubt-count">لا شكوك بعد</span><span class="small muted" id="doubt-summary"></span></div>
+    <div id="doubt-list" class="mt"></div>
+    <div class="row mt">
+      <button class="btn" id="btn-adopt-doubts" type="button">اعتماد العلامات</button>
+      <button class="btn soft" id="btn-skip-all-doubts" type="button">تخطّي الكل (يُسجَّل في التقرير)</button>
+    </div>
+    <div id="doubt-report" class="mt"></div>
+  </div>
+
+<div class="card" id="appr-card">
     <h2><svg class="ic" viewBox="0 0 24 24"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 7.7l5.4-.8Z"/></svg>التقديرات والملاحظات الآلية</h2>
     <p class="lead">توليد تلقائي للتقدير والملاحظة لكل تلميذ من معدله — <span id="appr-ranges-summary"></span>فكل معدل (حتى الكسري مثل 8.5) يحصل على تقديره وملاحظته من ملف ملاحظات نطاقه. التقدير والملاحظة يظهران في الجدول في خانة «الملاحظات» الواحدة — عدّلها خلية خلية، أو طبّق على الكل دفعة واحدة، ثم أكّد — والتأكيد وحده يسمح بترحيلها في التصدير الجراحي إلى عمود الملاحظات (obs) في الملف المرفق نفسه. <b>التقديرات والملاحظات المولَّدة آليًا تتغير تلقائيًا بعد أي تحديث للعلامات</b>، ولا يثبتها إلا تعديلك اليدوي.</p>
     <div class="row">
@@ -347,6 +368,19 @@ footer.app .credit{font-weight:800;color:var(--text)}
     </div>
     <label class="row mt" style="cursor:pointer"><input type="checkbox" id="appr-confirm" style="width:20px;height:20px"> <b>راجعتُ التقديرات والملاحظات وأؤكد اعتمادها للترحيل إلى الملف المرفق</b></label>
     <div id="appr-status" class="small muted mt">لم تُؤكَّد التقديرات بعد — الترحيل يكتب العلامات فقط حتى التأكيد.</div>
+  </div>
+
+  <div class="card" id="notes-review-card">
+    <h2><svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>الملاحظات حسب التخصص</h2>
+    <p class="lead">ملاحظات آلية قصيرة لكل تلميذ في مواد التخصص الست — حسب المجال والنطاق، وبلغة المادة (الفرنسية بالفرنسية، والإنجليزية بالإنجليزية، والباقي بالعربية)، ولكل ملاحظة أيقونة مجالها. عدّل أي ملاحظة داخل السطر، أو ولّد بدائل بالذكاء، أو عدّل المجالات نفسها من «محرر مجالات الملاحظات». بعد التأكيد تُرحَّل الملاحظات مع العلامات بالحقن في الملف نفسه.</p>
+    <div class="row">
+      <button class="btn" id="btn-notes-review" type="button">عرض الملاحظات حسب التخصص</button>
+      <button class="btn ghost" id="btn-note-domains" type="button">محرر مجالات الملاحظات</button>
+      <button class="btn soft" id="btn-notes-ai-all" type="button">توليد بالذكاء للكل</button>
+      <button class="btn" id="btn-notes-confirm-migrate" type="button">تأكيد وترحيل</button>
+    </div>
+    <div id="notes-ai-status" class="small muted mt"></div>
+    <div id="notes-list" class="mt"></div>
   </div>
 
   <div class="card">
@@ -583,6 +617,19 @@ footer.app .credit{font-weight:800;color:var(--text)}
     </div>
     <p class="small muted mt" id="appr-ai-status"></p>
   </div>
+<div id="note-domains-overlay" class="hidden">
+  <div class="appr-editor-box">
+    <h3 style="margin:.2rem 0">محرر مجالات الملاحظات</h3>
+    <p class="small muted">ست مواد تخصص؛ لكل مادة مجالاتها، ولكل مجال نص ملاحظة لكل نطاق من النطاقات الخمسة. أضف مجالًا أو أعد تسميته أو احذفه، وعدّل نصوصه. تُحفظ المجالات في الإعدادات والنسخة الاحتياطية وتُطبَّق فورًا على الملاحظات الآلية.</p>
+    <div id="note-domains-rows"></div>
+    <div id="note-domains-err" class="mt"></div>
+    <div class="row mt" style="flex-wrap:wrap">
+      <button class="btn" id="btn-note-domains-save" type="button">حفظ المجالات</button>
+      <button class="btn ghost" id="btn-note-domains-reset" type="button">استعادة الافتراضي</button>
+      <button class="btn soft" id="btn-note-domains-close" type="button">إغلاق</button>
+    </div>
+  </div>
+</div>
 </div>
 <script>
 'use strict';
@@ -1025,6 +1072,8 @@ function load(){try{const r=localStorage.getItem(DB_KEY);if(r){const d=JSON.pars
  if(!state.settings.digView)state.settings.digView='subject';
  /* v1.3 — نطاقات تقدير مخصصة تالفة تُحذف فيعود الافتراضي الخماسي */
  if(state.settings.apprRanges&&!validateApprRanges(state.settings.apprRanges).ok)delete state.settings.apprRanges;
+ /* v1.7 — مجالات ملاحظات مخصصة تالفة تُحذف فيعود الافتراضي */
+ if(state.settings.noteDomains&&!validateNoteDomains(state.settings.noteDomains).ok)delete state.settings.noteDomains;
  (state.pupils||[]).forEach(p=>{Object.keys(p.marks||{}).forEach(k=>{const m=p.marks[k];if(!m)return;
   if(!m.comp)m.comp={};
   const sub=(SUBJECTS[p.year]||[]).find(x=>x.k===k);
@@ -1186,7 +1235,7 @@ function renderDigTable(){syncDigViewButtons();
     cells+='<td><input class="cell '+(v==null||v===''?'warn':cls(c2))+'" data-p="'+p.id+'" data-comp="'+esc(mc.label)+'" data-s="'+sub.k+'" value="'+(v==null?'':v)+'"></td>';}
    else if(mc.type==='cont'){cells+='<td><input class="cell '+cls(vc)+'" data-p="'+p.id+'" data-f="cont" data-s="'+sub.k+'" value="'+esc(m.cont)+'"></td>';}
    else{cells+='<td><input class="cell '+cls(ve)+'" data-p="'+p.id+'" data-f="exam" data-s="'+sub.k+'" value="'+esc(m.exam)+'"></td>';}});
-  cells+='<td class="note-cell"><input class="cell note-inp" data-p="'+p.id+'" data-f="obs" placeholder="الملاحظات" title="الملاحظات — التقدير وملاحظته في خانة واحدة، تُرحَّل كما هي إلى عمود الملاحظات (obs) في الملف الرسمي؛ تتحدث آليًا مع أي تحديث للعلامات ما لم تثبّتها يدويًا" value="'+esc(getObsText(p))+'"></td>';
+  cells+='<td class="note-cell"><input class="cell note-inp" data-p="'+p.id+'" data-f="obs" placeholder="الملاحظات" title="الملاحظات — التقدير وملاحظته في خانة واحدة، تُرحَّل كما هي إلى عمود الملاحظات (obs) في الملف الرسمي؛ تتحدث آليًا مع أي تحديث للعلامات ما لم تثبّتها يدويًا" value="'+esc(getObsTextFor(p,curSubject()))+'"></td>';
   return '<tr>'+cells+'</tr>';}).join('')
   ||'<tr><td colspan="'+head.length+'" class="muted">لا تلاميذ في هذا الفوج — أضف تلميذًا يدويًا أو استورد وثيقة.</td></tr>';
  $('#cnt-ok').textContent='صالح: '+ok;$('#cnt-warn').textContent='ناقص: '+warn;$('#cnt-bad').textContent='مرفوض: '+bad;$('#cnt-total').textContent='التلاميذ: '+rows.length;
@@ -1254,6 +1303,407 @@ function renderDigTableFull(){
 $('#dig-view-subject').addEventListener('click',()=>setDigView('subject'));
 $('#dig-view-full').addEventListener('click',()=>setDigView('full'));
 
+/* ================= v1.7 — الاستيراد الذكي المبسّط + شاشة التنبيه ================= */
+/* نقطة دخول واحدة: استيراد ذكي (إكسيل و/أو صور) ← تعرّف آلي ← تفريغ آلي ←
+   شاشة شك واحدة ← اعتماد ← ملاحظات آلية ← تأكيد ← حقن.
+   كل ما هو واضح يُعتمد آليًا بصمت ولا يظهر للمستخدم أبدًا؛ لا يظهر إلا ما فيه شك. */
+let doubtList=[]; /* {id,kind,sheet,sub,comp,value,reason,source,status,data} */
+let smartStats={total:0,imported:0,auto:0,doubts:0};
+let scanAutoMode=false; /* v1.7 — قراءة الصور في وضع الاستيراد الذكي: الواضح يُعتمد آليًا */
+const DOUBT_KIND_LABEL={pupil:'تلميذ غير مطابق',mark:'علامة مرفوضة','vision-low':'قراءة منخفضة الثقة',column:'عمود غامض',identity:'تعارض هوية',duplicate:'تلميذ مكرر',subject:'مادة غير معروفة'};
+const DOUBT_ICONS={
+ pupil:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+ mark:'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01',
+ 'vision-low':'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+ column:'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+ identity:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+ duplicate:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM16 11a4 4 0 1 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+ subject:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0-20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01'
+};
+function doubtIconSVG(kind){const d=DOUBT_ICONS[kind]||DOUBT_ICONS.subject;return '<svg class="ic doubt-ic" viewBox="0 0 24 24"><path d="'+esc(d)+'"/></svg>';}
+function addDoubt(d){d.id=d.id||uid();d.status=d.status||'open';doubtList.push(d);
+ smartStats.doubts=doubtList.filter(x=>x.status==='open').length;
+ renderDoubts();return d;}
+function openDoubts(){return doubtList.filter(x=>x.status==='open');}
+/* التعرّف على مادة الورقة: اسم الورقة وعنوانها (الصفوف 1–6) حاسمان؛
+   تسميات المكوّنات وحدها لا تكفي (العربية والفرنسية والإنجليزية تشترك فيها). */
+function detectSheetConfidence(meta,sheetName){
+ const titleText=(meta.rows||[]).slice(0,6).map(r=>(r||[]).join(' ')).join(' ');
+ const byName=detectSubject([],sheetName);
+ const byTitle=detectSubject([],titleText);
+ if(byName&&byTitle&&byName!==byTitle)return {sub:null,conf:'low',reason:'تعارض بين اسم الورقة («'+sheetName+'») وعنوانها — مادتان مختلفتان'};
+ if(byName||byTitle)return {sub:byName||byTitle,conf:'high'};
+ return {sub:null,conf:'low',reason:'تعذّر التعرّف على مادة هذه الورقة آليًا — لا اسم مادة في العنوان ولا في تسمياتها'};}
+/* استيراد ورقة واحدة في الوضع الذكي: الواضح بصمت، والغامض إلى شاشة الشك. */
+async function smartImportSheet(i){const s=sessionSheets[i];if(!s)return null;
+ if(isWorksheetName(s.name))return null;
+ const det=detectSheetConfidence(s.meta,s.name);
+ if(!det.sub){
+  const r=importSheetIdentities(i)||{added:0,kept:0,totalRows:0};
+  smartStats.total+=r.totalRows||0;smartStats.imported+=(r.added||0)+(r.kept||0);
+  addDoubt({kind:'subject',sheet:s.name,sub:'',comp:'',value:'',reason:det.reason||'مادة الورقة غير معروفة',source:'استيراد إكسيل',data:{sheetIdx:i}});
+  smartImportReport();return r;}
+ const r=await importSheet(i,{auto:true,sub:det.sub})||{added:0,updated:0,totalRows:0,rejected:[],unmatched:[]};
+ smartStats.total+=r.totalRows||0;smartStats.imported+=(r.added||0)+(r.updated||0);
+ /* الصفوف التي لم تُنتج شكًا (تلميذ/علامة) تُحسب معتمَدة آليًا */
+ const doubtRows=new Set((r.unmatched||[]).map(u=>u.row));
+ smartStats.auto+=(r.added||0)+(r.updated||0)-doubtRows.size;
+ smartImportReport();return r;}
+function smartImportReport(){const box=$('#smart-summary');if(!box)return;
+ const open=openDoubts().length;
+ box.innerHTML='<div class="alert '+(open?'warn':'ok')+'">مستورد '+smartStats.imported+' من '+smartStats.total+' — اعتُمد آليًا '+smartStats.auto+' — فيه شك '+open+(open?' — راجع شاشة التنبيه أدناه':' — لا شكوك، كل شيء واضح.')+'</div>'
+  +(open?'<div class="row mt"><button class="btn" id="btn-goto-doubts" type="button">راجع شاشة التنبيه ('+open+')</button></div>':'');
+ const g=$('#btn-goto-doubts');if(g)g.addEventListener('click',()=>{const ds=$('#doubt-screen');if(ds){ds.classList.remove('hidden');if(ds.scrollIntoView)ds.scrollIntoView();}});}
+/* نقطة الدخول الواحدة: ملف إكسيل و/أو صور في الجلسة نفسها. */
+async function smartImportFiles(files){const list=Array.from(files||[]);if(!list.length)return;
+ smartStats={total:0,imported:0,auto:0,doubts:doubtList.filter(x=>x.status==='open').length};
+ for(const f of list){
+  const isXlsx=/\.(xlsx|xls)$/i.test(f.name||'');
+  const isImg=/^image\//.test(f.type||'')||/\.(jpe?g|png|webp|gif|pdf)$/i.test(f.name||'');
+  if(isXlsx){try{const buf=await f.arrayBuffer();const wb=XLSX.read(buf,{type:'array'});
+    sessionWb=wb;sessionWbName=f.name;sessionSheets=[];sessionFileBuf=buf;
+    wb.SheetNames.forEach(n=>{if(isWorksheetName(n))return;const ws=wb.Sheets[n];const meta=detectSheetMeta(ws);sessionSheets.push({name:n,ws,meta});});
+    $('#xlsx-status').textContent='الوثيقة في الذاكرة: '+f.name+' — '+wb.SheetNames.length+' ورقة. التعرف الذكي جارٍ…';
+    renderSheetList();logAct('استيراد ذكي لوثيقة إكسيل: '+f.name);
+    for(let i=0;i<sessionSheets.length;i++)await smartImportSheet(i);
+   }catch(err){toast('تعذّر قراءة الملف: '+err.message);}}
+  else if(isImg){const mime=f.type||(f.name.toLowerCase().endsWith('.pdf')?'application/pdf':'image/jpeg');
+   const buf=await f.arrayBuffer();const b64=bufToB64(buf);
+   const ph={id:uid(),name:f.name,mime,b64,dataUrl:'data:'+mime+';base64,'+b64,section:defaultSection(),subject:detectSubject([],defaultSection()),status:'جاهزة'};
+   scanPhotos.push(ph);renderScanList();
+   scanAutoMode=true;
+   await readPhoto(ph,{auto:true});
+   /* إن بقيت صور في الطابور فستُقرأ تلقائيًا بعد اعتماد الأولى (وضع ذكي) */
+  }
+  else toast('تُخطّي «'+f.name+'» — الاستيراد الذكي يقبل ملف إكسيل أو صورًا فقط.');}
+ scanAutoMode=false; /* انتهت قراءات الوضع الذكي — المسار اليدوي يعود لجدول المراجعة */
+ smartImportReport();
+ if(!openDoubts().length)toast('اكتمل الاستيراد الذكي — كل شيء واضح واعتُمد آليًا.');}
+/* ============ شاشة التنبيه — تعرض المشكوك فيه فقط ============ */
+function renderDoubts(){const scr=$('#doubt-screen');if(!scr)return;
+ const open=openDoubts();const total=doubtList.length;
+ const cnt=$('#doubt-count');
+ if(cnt)cnt.textContent=open.length+' عنصر فيه شك من أصل '+smartStats.total+' صفًا — اعتُمد آليًا '+smartStats.auto;
+ const sum=$('#doubt-summary');
+ if(sum)sum.textContent=total?('رُوجع '+total+' عنصرًا مشكوكًا فيه منذ بداية الجلسة — ما حُلّ منها يُخفى هنا.'):'';
+ const list=$('#doubt-list');if(!list)return;
+ if(!doubtList.length){list.innerHTML='<div class="alert ok">لا شكوك — كل ما استُورد كان واضحًا واعتُمد آليًا بصمت.</div>';return;}
+ list.innerHTML=doubtList.map(d=>{
+  const subName=d.sub?(((SUBJECTS[+$('#dig-year').value]||[]).find(x=>x.k===d.sub)||{}).n||d.sub):'';
+  const pupilName=(d.data&&(d.data.surname||d.data.name))?esc((d.data.surname||'')+' '+(d.data.name||'')):esc(d.value||'—');
+  let actions='';
+  if(d.status==='open'){
+   if(d.kind==='mark'){
+    /* علامة مرفوضة أصلًا (قيمة غير صالحة) — لا «قبول كما هي»؛ تُصحَّح أو تُتخطَّى */
+    actions='<input class="inp" data-dfix="'+d.id+'" value="" placeholder="صحّح القيمة هنا" style="max-width:130px">'
+     +'<button class="btn sm" data-dact="fix" data-did="'+d.id+'" type="button">قبول بالقيمة المصححة</button>';
+   }else if(d.kind==='vision-low'){
+    actions='<input class="inp" data-dfix="'+d.id+'" value="'+esc(d.value||'')+'" placeholder="صحّح القيمة هنا" style="max-width:130px">'
+     +'<button class="btn sm" data-dact="fix" data-did="'+d.id+'" type="button">قبول بالقيمة المصححة</button>'
+     +'<button class="btn soft sm" data-dact="accept" data-did="'+d.id+'" type="button">قبول كما هي</button>';
+   }else if(d.kind==='pupil'||d.kind==='identity'||d.kind==='duplicate'){
+    actions='<select class="inp" data-dassign="'+d.id+'" style="max-width:220px"><option value="">— أسند إلى تلميذ —</option>'+state.pupils.map(p=>'<option value="'+p.id+'">'+esc(p.surname+' '+p.name+' ('+(p.sid||'—')+')')+'</option>').join('')+'</select>'
+     +'<button class="btn sm" data-dact="assign" data-did="'+d.id+'" type="button">إسناد وتطبيق</button>';
+   }else if(d.kind==='column'){
+    actions='<button class="btn sm" data-dact="map" data-did="'+d.id+'" type="button">ربط يدوي</button>';
+   }else if(d.kind==='subject'){
+    actions='<select class="inp" data-dsubject="'+d.id+'" style="max-width:220px">'+allSubjects().map(su=>'<option value="'+su.k+'">'+esc(su.n)+'</option>').join('')+'</select>'
+     +'<button class="btn sm" data-dact="subject" data-did="'+d.id+'" type="button">تطبيق المادة وإعادة المعالجة</button>';
+   }
+   actions+='<button class="btn ghost sm" data-dact="skip" data-did="'+d.id+'" type="button">تخطّي (يُسجَّل)</button>';
+  }
+  return '<div class="doubt-item'+(d.status!=='open'?' resolved':'')+'" data-doubt="'+d.id+'"><div class="row" style="gap:.5rem;align-items:flex-start">'
+   +'<span>'+doubtIconSVG(d.kind)+'</span><div style="flex:1"><b>'+esc(DOUBT_KIND_LABEL[d.kind]||d.kind)+'</b>'
+   +(subName?' — '+esc(subName):'')+(d.comp?' — '+esc(d.comp):'')
+   +'<br><span class="small">'+esc(d.sheet||d.source||'')+' — '+pupilName+(d.value!==''&&d.value!=null?' — القيمة: «'+esc(String(d.value))+'»':'')+'</span>'
+   +'<br><span class="small" style="color:var(--warn)">سبب الشك: '+esc(d.reason||'')+'</span>'
+   +(d.status!=='open'?'<br><span class="badge b-ok">'+(d.status==='resolved'?'حُلّ':'تُخطّي وسُجّل')+'</span>':'')
+   +'</div></div>'+(actions?'<div class="row mt" style="gap:.4rem;flex-wrap:wrap">'+actions+'</div>':'')+'</div>';}).join('');
+ $$('#doubt-list [data-dact]').forEach(b=>b.addEventListener('click',async()=>{const id=b.dataset.did;const act=b.dataset.dact;
+  const inp=document.querySelector('[data-dfix="'+id+'"]');
+  const selA=document.querySelector('[data-dassign="'+id+'"]');
+  const selS=document.querySelector('[data-dsubject="'+id+'"]');
+  await resolveDoubt(id,act,{fixValue:inp?inp.value:'',assignId:selA?selA.value:'',subject:selS?selS.value:''});}));}
+async function resolveDoubt(id,action,payload){const d=doubtList.find(x=>x.id===id);if(!d||d.status!=='open')return false;
+ payload=payload||{};
+ const markDone=()=>{d.status=action==='skip'?'skipped':'resolved';smartStats.doubts=openDoubts().length;renderDoubts();smartImportReport();};
+ if(action==='skip'){markDone();return true;}
+ if(action==='accept'||action==='fix'){
+  const data=d.data||{};let pupil=null;
+  if(action==='accept'&&d.kind==='mark'&&!data.mm){toast('القيمة مرفوضة أصلًا — صحّحها أو تخطّها');return false;}
+  if(data.pupilId)pupil=state.pupils.find(p=>p.id===data.pupilId);
+  if(!pupil&&data.row){const fm=findPupilStrict(data.row.sid,data.row.surname,data.row.name,data.row.dob,+$('#dig-year').value);pupil=fm.p;}
+  if(!pupil){toast('لا تلميذ مطابق لتطبيق هذه العلامة عليه — أسندها يدويًا أو تخطّها');return false;}
+  if(data.mm)applyVisionMarks(pupil,d.sub||data.sub,data.mm);
+  if(action==='fix'&&d.comp&&payload.fixValue!==''&&payload.fixValue!=null){
+   const chk=validMark(payload.fixValue);
+   if(chk.state!=='ok'){toast('القيمة المصححة مرفوضة: '+chk.msg);return false;}
+   pupil.marks=pupil.marks||{};const mm=pupil.marks[d.sub||data.sub]=pupil.marks[d.sub||data.sub]||{comp:{},cont:'',exam:''};
+   mm.comp=mm.comp||{};mm.comp[d.comp]=chk.value;
+   const ca=compAvg(mm);if(ca!=null)mm.cont=ca;}
+  save();renderDigTable();renderDash();markDone();toast('حُلّ العنصر وطُبّقت العلامة');return true;}
+ if(action==='assign'){
+  const pupil=state.pupils.find(p=>p.id===payload.assignId);
+  if(!pupil){toast('اختر تلميذًا للإسناد أولًا');return false;}
+  const data=d.data||{};
+  if(data.mm)applyVisionMarks(pupil,d.sub||data.sub,data.mm);
+  if(data.row&&data.row.sid&&!pupil.sid)pupil.sid=data.row.sid;
+  save();renderDigTable();renderDash();markDone();toast('أُسند العنصر إلى «'+pupil.surname+' '+pupil.name+'» وطُبّق');return true;}
+ if(action==='map'){
+  const data=d.data||{};
+  const cols=[{ci:data.ci,label:data.label}];
+  const cont=await digMappingPromise(cols,data.mapKey);
+  if(!cont)return false;
+  await smartImportSheet(data.sheetIdx);
+  markDone();toast('رُبط العمود وأُعيدت معالجة الورقة');return true;}
+ if(action==='subject'){
+  const data=d.data||{};const sub=payload.subject;
+  if(!sub){toast('اختر المادة أولًا');return false;}
+  await importSheet(data.sheetIdx,{auto:true,sub});
+  markDone();toast('طُبّقت المادة وأُعيدت معالجة الورقة');return true;}
+ return false;}
+$('#btn-adopt-doubts').addEventListener('click',()=>{let n=0;
+ openDoubts().forEach(d=>{d.status='skipped';n++;});
+ smartStats.doubts=0;renderDoubts();smartImportReport();
+ const rep=$('#doubt-report');
+ if(rep)rep.innerHTML='<div class="alert warn">اعتُمدت العلامات: '+(n?('تُخطّي '+n+' عنصرًا مشكوكًا وسُجّلت في التقرير — لم تُرحَّل.'):'لا شكوك مفتوحة.')+' راجع الآن الملاحظات حسب التخصص ثم أكّد الترحيل.</div>';
+ renderNotesReview();
+ const nr=$('#notes-review-card');if(nr&&nr.scrollIntoView)nr.scrollIntoView();});
+$('#btn-skip-all-doubts').addEventListener('click',()=>{let n=0;
+ openDoubts().forEach(d=>{d.status='skipped';n++;});
+ smartStats.doubts=0;renderDoubts();smartImportReport();
+ const rep=$('#doubt-report');
+ if(rep)rep.innerHTML='<div class="alert warn">تُخطّي '+n+' عنصرًا مشكوكًا وسُجّلت في التقرير — لم تُرحَّل.</div>';});
+/* ============ توجيه صفوف Vision آليًا: الواضح يُعتمد بصمت، المشكوك إلى شاشة الشك ============ */
+function visionRowIssues(r,sub,year){const mm=mapScanMarks(r.marks||[],sub,year);
+ const dropped=[],unreadable=[],unknown=[];
+ const subName=((SUBJECTS[year]||[]).find(x=>x.k===sub)||{}).n||sub;
+ const mapKey=digMapKey(subName,YEAR_NAMES[year]||('السنة '+year));
+ (r.marks||[]).forEach(m=>{if(!m)return;
+  if(m.value==null||m.value===''){unreadable.push({label:m.label||''});return;}
+  const chk=digValidateMark(m.value);
+  if(chk.state!=='ok'){dropped.push({label:m.label||'',value:String(m.value),state:chk.state});return;}
+  const slot=digAutoSlot(m.label||'',mapKey);
+  if(!slot)unknown.push(String(m.label||''));});
+ return {mm,dropped,unreadable,unknown};}
+function applyVisionMarks(p,sub,mm){if(!p||!sub||!mm)return;
+ p.marks=p.marks||{};p.marks[sub]=p.marks[sub]||{comp:{},cont:'',exam:''};
+ const m=p.marks[sub];m.comp=m.comp||{};
+ Object.keys(mm.comp||{}).forEach(cl=>{m.comp[cl]=mm.comp[cl];});
+ if(mm.cont!=null)m.cont=mm.cont;
+ if(mm.exam!=null)m.exam=mm.exam;
+ if(!p.apprLocked)delete p.appr;if(!p.noteLocked)delete p.note;}
+function autoRouteVisionRows(rows,photo){const y=+$('#dig-year').value;let autoN=0;
+ (rows||[]).forEach(r=>{
+  const labels=(r.marks||[]).map(m=>m.label);
+  const sub=detectSubject(labels,photo.section)||photo.subject;
+  const pupilLabel=(r.surname||'')+' '+(r.name||'');
+  if(!sub){addDoubt({kind:'subject',sheet:photo.name,sub:'',comp:'',value:r.sid||'',reason:'تعذّر التعرّف على مادة الصورة «'+photo.name+'» آليًا',source:'قراءة صورة',data:{photo:photo.name,row:r}});return;}
+  const iss=visionRowIssues(r,sub,y);
+  const fm=findPupilStrict(r.sid,r.surname,r.name,r.dob,y);
+  if(fm.p){
+   if(iss.unreadable.length){addDoubt({kind:'vision-low',sheet:photo.name,sub,comp:'',value:r.sid||'',reason:'خلايا لم تُقرأ بوضوح في صف «'+pupilLabel.trim()+'»: '+iss.unreadable.map(u=>u.label).join('، '),source:'قراءة صورة',data:{photo:photo.name,row:r,sub,mm:iss.mm,pupilId:fm.p.id}});return;}
+   if(iss.dropped.length){addDoubt({kind:'mark',sheet:photo.name,sub,comp:iss.dropped[0].label,value:iss.dropped[0].value,reason:'علامة مرفوضة ('+iss.dropped[0].state+') في صف «'+pupilLabel.trim()+'» — لم تُرحَّل',source:'قراءة صورة',data:{photo:photo.name,row:r,sub,mm:iss.mm,pupilId:fm.p.id}});return;}
+   if(iss.unknown.length){addDoubt({kind:'vision-low',sheet:photo.name,sub,comp:'',value:r.sid||'',reason:'تسميات أعمدة غير معروفة في صف «'+pupilLabel.trim()+'»: '+iss.unknown.join('، '),source:'قراءة صورة',data:{photo:photo.name,row:r,sub,mm:iss.mm,pupilId:fm.p.id}});return;}
+   applyVisionMarks(fm.p,sub,iss.mm);
+   smartStats.auto++;smartStats.imported++;autoN++;
+  }else if(fm.reason){
+   addDoubt({kind:'identity',sheet:photo.name,sub,comp:'',value:r.sid||'',reason:fm.reason,source:'قراءة صورة',data:{photo:photo.name,row:r,sub,mm:iss.mm}});
+  }else{
+   const pf=findPupilFor(r,photo.section);
+   if(pf.p&&pf.level==='warn')addDoubt({kind:'vision-low',sheet:photo.name,sub,comp:'',value:r.sid||'',reason:'مطابقة محتملة فقط بالاسم — تحقق من التلميذ «'+pupilLabel.trim()+'»',source:'قراءة صورة',data:{photo:photo.name,row:r,sub,mm:iss.mm,pupilId:pf.p.id}});
+   else addDoubt({kind:'pupil',sheet:photo.name,sub,comp:'',value:r.sid||'',reason:'تلميذ غير مطابق — لا رقم تعريف ولا اسم كامل في المنصة',source:'قراءة صورة',data:{photo:photo.name,row:r,sub,mm:iss.mm}});
+  }});
+ save();renderDigTable();renderDash();smartImportReport();
+ return autoN;}
+/* زر الاستيراد الذكي + مدخل الملفات الموحد */
+$('#btn-smart-import').addEventListener('click',()=>{const f=$('#file-smart');if(f)f.click();});
+$('#file-smart').addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);
+ if(files.length)await smartImportFiles(files);
+ e.target.value='';});
+
+/* ================= v1.7 — الملاحظات الآلية حسب التخصص (6 مواد) ================= */
+/* بنك ملاحظات أصلي من تأليف المنصة (جملة قصيرة واحدة لكل نطاق × مجال)،
+   بلغة المادة حيث يناسب: الفرنسية بالفرنسية، الإنجليزية بالإنجليزية،
+   والعربية والبدنية والتشكيلية والموسيقية بالعربية.
+   texts[0..4] = النطاقات الخمسة بالترتيب: يحتاج إلى دعم، مقبول، حسن، جيد، ممتاز. */
+const SPECIALTY_SUBS=['ar','fr','en','pe','art','music'];
+const NOTE_ICONS={
+ book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z',
+ pen:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z',
+ mic:'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3',
+ ear:'M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z',
+ doc:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
+ ball:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 2a15 15 0 0 1 0 20M2 12h20',
+ users:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+ check:'M20 6 9 17l-5-5',
+ palette:'M12 22C6.49 22 2 17.51 2 12S6.49 2 12 2s10 4.04 10 9c0 3-2.5 5-5 5H12.5C11 16 12 22 12 22zM7.5 10.5h.01M12 7.5h.01M16.5 10.5h.01',
+ eye:'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+ ruler:'M21.3 8.7 15.3 2.7a1 1 0 0 0-1.4 0L2.7 13.9a1 1 0 0 0 0 1.4l6 6a1 1 0 0 0 1.4 0L21.3 10a1 1 0 0 0 0-1.3zM7.5 10.5l2 2M10.5 7.5l2 2M13.5 4.5l2 2',
+ music:'M9 18V5l12-2v13M6 18a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 16a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+ star:'M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 7.7l5.4-.8Z'
+};
+function noteIconSVG(key){const d=NOTE_ICONS[key]||NOTE_ICONS.star;return '<svg class="ic" viewBox="0 0 24 24"><path d="'+esc(d)+'"/></svg>';}
+const DEFAULT_NOTE_DOMAINS={
+ ar:{name:'اللغة العربية',lang:'ar',domains:[
+  {id:'read',name:'القراءة',icon:'book',texts:['يقرأ بصعوبة ويحتاج تدريبًا يوميًا على القراءة.','يقرأ ببطء ويتعثر أحيانًا في الكلمات.','يقرأ قراءة مقبولة بفهم عام للنص.','يقرأ بطلاقة وفهم جيد لمعاني النص.','يقرأ بطلاقة ممتازة وفهم عميق للنص.']},
+  {id:'write',name:'الكتابة',icon:'pen',texts:['خطه غير واضح ويحتاج تدريبًا على الكتابة.','خطه مقروء بصعوبة ويحتاج تحسينًا.','خطه مقبول ومنظم في أغلب الأحيان.','خطه واضح ومنظم وجميل.','خطه ممتاز وواضح ومنظم بإتقان.']},
+  {id:'spell',name:'الإملاء',icon:'pen',texts:['يكتب بأخطاء إملائية كثيرة ويحتاج مراجعة القواعد.','يقع في أخطاء إملائية متكررة.','أخطاؤه الإملائية قليلة ومقبولة.','إملاؤه جيد وأخطاؤه نادرة.','إملاؤه ممتاز بلا أخطاء تقريبًا.']},
+  {id:'oral',name:'التعبير الشفهي',icon:'mic',texts:['يعبّر بصعوبة ويحتاج تشجيعًا على الكلام.','يعبّر بجمل قصيرة متقطعة.','يعبّر بجمل سليمة ومفهومة.','يعبّر بطلاقة وجمل مترابطة.','يعبّر بطلاقة ممتازة وأسلوب جميل.']},
+  {id:'prod',name:'الإنتاج الكتابي',icon:'doc',texts:['إنتاجه الكتابي ضعيف ويحتاج تدريبًا على التعبير.','إنتاجه الكتابي بسيط وأفكاره قليلة.','إنتاجه الكتابي مقبول بأفكار مرتبة.','إنتاجه الكتابي جيد بأفكار واضحة وأسلوب سليم.','إنتاجه الكتابي ممتاز بأفكار غنية وأسلوب جميل.']}]},
+ fr:{name:'اللغة الفرنسية',lang:'fr',domains:[
+  {id:'oral',name:'الفهم الشفهي',icon:'ear',texts:['Comprend difficilement le français oral, besoin d\u2019entraînement quotidien.','Comprend lentement avec des hésitations fréquentes.','Comprend globalement le français oral.','Comprend bien le français oral.','Comprend parfaitement le français oral.']},
+  {id:'read',name:'القراءة',icon:'book',texts:['Lit avec difficulté en français, besoin de soutien.','Lit lentement avec des erreurs fréquentes.','Lit de façon acceptable en français.','Lit couramment en français.','Lit couramment et avec une excellente compréhension.']},
+  {id:'write',name:'الكتابة/الإملاء',icon:'pen',texts:['Écrit avec beaucoup de fautes d\u2019orthographe.','Fait des fautes d\u2019orthographe répétées.','Fait peu de fautes d\u2019orthographe.','Écrit bien avec de rares fautes.','Écrit parfaitement sans fautes.']},
+  {id:'prod',name:'الإنتاج الكتابي',icon:'doc',texts:['Production écrite faible, besoin d\u2019entraînement.','Production écrite simple avec peu d\u2019idées.','Production écrite acceptable et organisée.','Bonne production écrite avec des idées claires.','Excellente production écrite, riche et bien rédigée.']}]},
+ en:{name:'اللغة الإنجليزية',lang:'en',domains:[
+  {id:'listen',name:'الاستماع',icon:'ear',texts:['Struggles to understand spoken English, needs daily practice.','Understands spoken English slowly with hesitation.','Understands spoken English fairly well.','Understands spoken English well.','Understands spoken English perfectly.']},
+  {id:'speak',name:'التحدث',icon:'mic',texts:['Speaks English with great difficulty, needs encouragement.','Speaks in short, broken sentences.','Speaks in clear and understandable sentences.','Speaks fluently with connected sentences.','Speaks fluently and confidently in English.']},
+  {id:'read',name:'القراءة',icon:'book',texts:['Reads English with difficulty, needs support.','Reads English slowly with frequent mistakes.','Reads English acceptably.','Reads English fluently.','Reads English fluently with excellent understanding.']},
+  {id:'write',name:'الكتابة',icon:'pen',texts:['Writes English with many spelling mistakes.','Makes repeated spelling mistakes in English.','Makes few spelling mistakes in English.','Writes English well with rare mistakes.','Writes English perfectly.']}]},
+ pe:{name:'التربية البدنية',lang:'ar',domains:[
+  {id:'motor',name:'المهارات الحركية',icon:'ball',texts:['مهاراته الحركية ضعيفة ويحتاج تدريبًا مستمرًا.','مهاراته الحركية محدودة وتتحسن ببطء.','مهاراته الحركية مقبولة ومناسبة لسنه.','مهاراته الحركية جيدة ويؤدي الحركات بثقة.','مهاراته الحركية ممتازة ويتقن الحركات بإتقان.']},
+  {id:'team',name:'التعاون والروح الرياضية',icon:'users',texts:['يتعاون بصعوبة مع زملائه في الأنشطة.','يتعاون أحيانًا ويحتاج تشجيعًا على العمل الجماعي.','يتعاون مع زملائه بروح مقبولة.','يتعاون جيدًا ويحترم قواعد اللعب.','روح رياضية ممتازة وتعاون رائع مع زملائه.']},
+  {id:'commit',name:'الالتزام',icon:'check',texts:['التزامه بالحصص ضعيف ويحتاج متابعة.','التزامه متذبذب ويحتاج تذكيرًا.','التزامه مقبول في أغلب الحصص.','ملتزم جيدًا بالحصص والتعليمات.','ملتزم التزامًا ممتازًا بكل الحصص والتعليمات.']}]},
+ art:{name:'التربية التشكيلية',lang:'ar',domains:[
+  {id:'create',name:'الإبداع',icon:'palette',texts:['إبداعه محدود ويحتاج تشجيعًا على التخيل.','أعماله بسيطة وتفتقر للتنويع.','أعماله مقبولة بأفكار واضحة.','أعماله جيدة بأفكار إبداعية.','أعماله ممتازة بخيال واسع وإبداع رائع.']},
+  {id:'taste',name:'التذوق الفني',icon:'eye',texts:['تذوقه الفني ضعيف ويحتاج توجيهًا.','تذوقه الفني محدود ويتحسن تدريجيًا.','تذوقه الفني مقبول ويلاحظ الجمال.','تذوقه الفني جيد ويقدّر الأعمال الفنية.','تذوقه الفني ممتاز وحس فني راقٍ.']},
+  {id:'tech',name:'إتقان التقنية',icon:'ruler',texts:['يتقن التقنيات بصعوبة ويحتاج تدريبًا.','يتقن التقنيات الأساسية بصعوبة.','يتقن التقنيات الأساسية بشكل مقبول.','يتقن التقنيات جيدًا وينفذها بدقة.','يتقن التقنيات بإتقان ممتاز ودقة عالية.']}]},
+ music:{name:'التربية الموسيقية',lang:'ar',domains:[
+  {id:'rhythm',name:'الإيقاع',icon:'music',texts:['إيقاعه ضعيف ويحتاج تدريبًا على الإيقاع.','يتابع الإيقاع بصعوبة أحيانًا.','يتابع الإيقاع بشكل مقبول.','إيقاعه جيد ومتزن.','إيقاعه ممتاز ودقيق جدًا.']},
+  {id:'sing',name:'الغناء',icon:'mic',texts:['غناؤه ضعيف ويحتاج تشجيعًا على الغناء.','يغني بتردد وصوت خافت.','يغني بشكل مقبول.','يغني جيدًا بصوت واضح.','يغني غناءً ممتازًا بصوت جميل.']},
+  {id:'taste',name:'التذوق الموسيقي',icon:'ear',texts:['تذوقه الموسيقي ضعيف ويحتاج توجيهًا.','تذوقه الموسيقي محدود ويتحسن تدريجيًا.','تذوقه الموسيقي مقبول.','تذوقه الموسيقي جيد ويستمتع بالموسيقى.','تذوقه الموسيقي ممتاز وحس موسيقي راقٍ.']}]}
+};
+function getNoteDomains(){const d=(state.settings&&state.settings.noteDomains)||null;
+ if(d&&validateNoteDomains(d).ok)return d;return DEFAULT_NOTE_DOMAINS;}
+function validateNoteDomains(D){const errors=[];
+ if(!D||typeof D!=='object')return {ok:false,errors:['بنك المجالات غير صالح.']};
+ SPECIALTY_SUBS.forEach(k=>{const s=D[k];
+  if(!s||!Array.isArray(s.domains)||!s.domains.length){errors.push('مادة «'+k+'»: يجب أن تحوي مجالًا واحدًا على الأقل.');return;}
+  s.domains.forEach((dm,j)=>{if(!dm||!String(dm.name||'').trim())errors.push('مادة «'+k+'» المجال '+(j+1)+': الاسم فارغ.');
+   if(!dm||!NOTE_ICONS[dm.icon])errors.push('مادة «'+k+'» المجال '+(j+1)+': الأيقونة غير معروفة.');
+   if(!dm||!Array.isArray(dm.texts)||dm.texts.length!==5)errors.push('مادة «'+k+'» المجال '+(j+1)+': يجب أن تحوي 5 نصوص (نص لكل نطاق).');
+   else dm.texts.forEach((t,bi)=>{if(!String(t||'').trim())errors.push('مادة «'+k+'» المجال '+(j+1)+' النطاق '+(bi+1)+': النص فارغ.');});});});
+ return {ok:errors.length===0,errors};}
+function apprBandIndex(avg){if(avg==null)return null;const R=getApprRanges();let bi=0;
+ for(let i=0;i<R.length;i++){if(avg>=+R[i].min)bi=i;}return bi;}
+/* ملاحظة التخصص لتلميذ في مادة: النطاق من معدل المادة، والمجال حتمي من بذرة التلميذ،
+   والنص من بنك المجالات. تعديل يدوي محفوظ في p.notes[sub] يثبّت النص. */
+function subjectNote(p,subKey,domainId){const m=p&&(p.marks&&p.marks[subKey]);if(!m)return null;
+ const sub=(SUBJECTS[p.year]||[]).find(x=>x.k===subKey);if(!sub)return null;
+ const avg=subjAvg(m,sub,p.year);if(avg==null)return null;
+ const dom=getNoteDomains()[subKey];if(!dom||!dom.domains||!dom.domains.length)return null;
+ const bi=apprBandIndex(avg);const R=getApprRanges();
+ let d=dom.domains.find(x=>x.id===domainId)||dom.domains[Math.abs(seedOf(p))%dom.domains.length];
+ const ov=p.notes&&p.notes[subKey];
+ if(ov&&ov.text)return {text:String(ov.text).trim(),domain:ov.domain||d.name,icon:ov.icon||d.icon,band:R[bi].label,avg,lang:dom.lang,manual:true};
+ return {text:d.texts[bi],domain:d.name,icon:d.icon,band:R[bi].label,avg,lang:dom.lang,manual:false};}
+function setSubjectNote(p,subKey,text,domain,icon){p.notes=p.notes||{};
+ p.notes[subKey]={text:String(text||'').trim(),domain:domain||'',icon:icon||'',locked:true};}
+/* النص المدمج لمادة محددة: التقدير من معدل المادة + ملاحظة تخصصها.
+   التعديل اليدوي العام p.obs يبقى أولًا كما في v1.5. */
+function getObsTextFor(p,subKey){if(p.obs!=null)return String(p.obs).trim();
+ const sn=subKey?subjectNote(p,subKey):null;
+ if(sn)return sn.band+' — '+sn.text;
+ return getObsText(p);}
+/* ============ قائمة مراجعة الملاحظات (تلميذ × مادة تخصص) ============ */
+function notesReviewRows(){const rows=[];
+ visiblePupils().forEach(p=>{SPECIALTY_SUBS.forEach(sk=>{const sn=subjectNote(p,sk);if(sn)rows.push({p,sub:sk,sn});});});
+ return rows;}
+function renderNotesReview(){const box=$('#notes-list');if(!box)return;
+ const rows=notesReviewRows();
+ if(!rows.length){box.innerHTML='<div class="alert info">لا ملاحظات تخصص بعد — استورد علامات مواد التخصص أولًا (العربية، الفرنسية، الإنجليزية، البدنية، التشكيلية، الموسيقية).</div>';return;}
+ box.innerHTML='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>التلميذ</th><th>المادة</th><th>المعدل</th><th>التقدير</th><th>المجال</th><th>الملاحظة (قابلة للتعديل)</th><th>الذكاء</th></tr></thead><tbody>'
+  +rows.map((r,i)=>'<tr data-nr="'+i+'"><td>'+esc(r.p.surname+' '+r.p.name)+'</td><td>'+esc((getNoteDomains()[r.sub]||{}).name||r.sub)+'</td><td><b>'+fmt(r.sn.avg)+'</b></td><td><span class="badge b-ok">'+esc(r.sn.band)+'</span></td><td>'+noteIconSVG(r.sn.icon)+' '+esc(r.sn.domain)+(r.sn.manual?' <span class="badge b-neutral">يدوي</span>':'')+'</td><td><input class="inp note-text" data-nt="'+i+'" value="'+esc(r.sn.text)+'" dir="'+(r.sn.lang==='ar'?'rtl':'ltr')+'"></td><td><button class="btn soft sm" data-note-ai="'+i+'" type="button">توليد بالذكاء</button><div class="note-proposal" data-nprop="'+i+'"></div></td></tr>').join('')
+  +'</tbody></table></div>';
+ $$('#notes-list [data-nt]').forEach(inp=>inp.addEventListener('change',()=>{const r=rows[+inp.dataset.nt];if(!r)return;
+  setSubjectNote(r.p,r.sub,inp.value,r.sn.domain,r.sn.icon);save();renderNotesReview();toast('حُفظت الملاحظة المعدَّلة');}));
+ $$('#notes-list [data-note-ai]').forEach(b=>b.addEventListener('click',async()=>{const r=rows[+b.dataset.noteAi];if(!r)return;
+  await genNoteAI(r.p,r.sub,b);}));
+}
+/* ============ توليد بدائل بالذكاء (Gemini بالترويسة فقط، اعتماد قبل التطبيق) ============ */
+function parseNoteProposal(txt){const m=String(txt||'').match(/\{[\s\S]*\}/);if(!m)throw new Error('لم أجد اقتراحًا بصيغة JSON في الرد');
+ const d=JSON.parse(m[0]);const arr=d.alternatives||d.notes||d;
+ if(!Array.isArray(arr))throw new Error('الاقتراح ليس قائمة ملاحظات');
+ return arr.map(x=>String((typeof x==='string'?x:(x.text||x.note||''))).trim()).filter(Boolean).slice(0,3);}
+async function genNoteAI(p,subKey,btn){const sn=subjectNote(p,subKey);if(!sn){toast('لا ملاحظة لهذا التلميذ في هذه المادة');return;}
+ const key=localStorage.getItem(KEY_KEY);
+ const st=$('#notes-ai-status');if(st)st.textContent='جارٍ توليد بدائل بالذكاء…';
+ try{if(!key)throw new Error('مفتاح Gemini غير محفوظ — أدخله من قسم مساعد Gemini');
+  const dom=getNoteDomains()[subKey];
+  const langName=dom.lang==='fr'?'الفرنسية':dom.lang==='en'?'الإنجليزية':'العربية';
+  const prompt='اقترح 3 ملاحظات بديلة قصيرة (جملة واحدة لكل ملاحظة) لتلميذ ابتدائي في مادة '+(dom.name||subKey)+'، مجال «'+sn.domain+'»، تقدير «'+sn.band+'» (معدل '+sn.avg+'/10). اكتب الملاحظات بلغة '+langName+' فقط. أعد JSON فقط بهذا الشكل: {"alternatives":["...","...","..."]}. لا تضف أي نص خارج JSON.';
+  const txt=await geminiCall(prompt,{});
+  const alts=parseNoteProposal(txt);
+  if(!alts.length)throw new Error('الرد لم يحتوِ بدائل');
+  const idx=notesReviewRows().findIndex(r=>r.p.id===p.id&&r.sub===subKey);
+  const prop=document.querySelector('[data-nprop="'+idx+'"]');
+  if(prop){prop.innerHTML='<div class="alert info">مقترحات الذكاء:<br>'+alts.map((a,i)=>'<div class="row mt"><span class="small" style="flex:1">'+esc(a)+'</span><button class="btn sm" data-nadopt="'+idx+'" data-ai="'+i+'" type="button">اعتماد هذا</button></div>').join('')+' <button class="btn soft sm" data-nignore="'+idx+'" type="button">تجاهل الكل</button></div>';
+   prop._alts=alts;
+   $$('#notes-list [data-nadopt]').forEach(b=>b.addEventListener('click',()=>{const r=notesReviewRows()[+b.dataset.nadopt];if(!r)return;
+    setSubjectNote(r.p,r.sub,prop._alts[+b.dataset.ai],r.sn.domain,r.sn.icon);save();renderNotesReview();toast('اعتُمدت الملاحظة المقترحة');}));
+   $$('#notes-list [data-nignore]').forEach(b=>b.addEventListener('click',()=>renderNotesReview()));
+  }
+  if(st)st.textContent='وصلت 3 بدائل — اعتمد واحدة أو تجاهلها.';
+ }catch(err){if(st)st.textContent='تعذّر التوليد: '+err.message;toast('تعذّر توليد البدائل: '+err.message);}}
+async function genNotesAIAll(){const rows=notesReviewRows();if(!rows.length){toast('لا ملاحظات لتوليد بدائل لها');return;}
+ const key=localStorage.getItem(KEY_KEY);const st=$('#notes-ai-status');
+ if(st)st.textContent='جارٍ توليد بدائل بالذكاء للكل…';
+ try{if(!key)throw new Error('مفتاح Gemini غير محفوظ — أدخله من قسم مساعد Gemini');
+  const items=rows.map((r,i)=>({i,pupil:r.p.surname+' '+r.p.name,sub:(getNoteDomains()[r.sub]||{}).name||r.sub,domain:r.sn.domain,band:r.sn.band,lang:(getNoteDomains()[r.sub]||{}).lang||'ar',current:r.sn.text}));
+  const prompt='اقترح ملاحظة بديلة قصيرة واحدة (جملة واحدة) لكل عنصر في هذه القائمة (تلميذ ابتدائي، مادة ومجال وتقدير كما هو مبين، واكتب كل ملاحظة بلغة مادتها). أعد JSON فقط بهذا الشكل: {"notes":[{"i":0,"text":"..."},{"i":1,"text":"..."}]}. لا تضف أي نص خارج JSON.\n'+JSON.stringify(items);
+  const txt=await geminiCall(prompt,{});
+  const m=String(txt).match(/\{[\s\S]*\}/);if(!m)throw new Error('لم أجد اقتراحًا بصيغة JSON في الرد');
+  const d=JSON.parse(m[0]);const arr=Array.isArray(d.notes)?d.notes:[];
+  let n=0;arr.forEach(x=>{const r=rows[x.i];if(!r||!String(x.text||'').trim())return;
+   setSubjectNote(r.p,r.sub,String(x.text).trim(),r.sn.domain,r.sn.icon);n++;});
+  save();renderNotesReview();
+  if(st)st.textContent='وُلّدت بدائل لـ '+n+' ملاحظة واعتُمدت — راجعها في القائمة.';
+  toast('وُلّدت بدائل لـ '+n+' ملاحظة');
+ }catch(err){if(st)st.textContent='تعذّر التوليد: '+err.message;toast('تعذّر توليد البدائل: '+err.message);}}
+/* ============ محرر مجالات الملاحظات ============ */
+function noteDomainsEditorHTML(D){D=D||getNoteDomains();const R=getApprRanges();
+ return SPECIALTY_SUBS.map(k=>{const s=D[k];if(!s)return '';
+  return '<div class="nd-subject" data-sub="'+k+'"><h4 class="mt">'+esc(s.name)+'</h4>'
+  +(s.domains||[]).map((dm,j)=>'<div class="appr-row nd-domain" data-j="'+j+'">'
+   +'<label class="small">المجال<input type="text" class="inp nd-name" value="'+esc(dm.name)+'"></label>'
+   +'<label class="small">الأيقونة<select class="inp nd-icon">'+Object.keys(NOTE_ICONS).map(ic=>'<option value="'+ic+'"'+(ic===dm.icon?' selected':'')+'>'+ic+'</option>').join('')+'</select></label>'
+   +'<div class="notes">'+(dm.texts||[]).map((t,bi)=>'<input type="text" class="inp nd-text" data-band="'+bi+'" placeholder="'+esc(R[bi]?R[bi].label:'نطاق '+(bi+1))+'" value="'+esc(t||'')+'">').join('')+'</div>'
+   +'<button class="btn danger sm nd-del" type="button" data-j="'+j+'">حذف المجال</button></div>').join('')
+  +'<button class="btn soft sm nd-add" type="button">إضافة مجال</button></div>';}).join('');}
+function readNoteDomainsEditor(){const out={};
+ $$('#note-domains-rows .nd-subject').forEach(sec=>{const k=sec.dataset.sub;const base=(DEFAULT_NOTE_DOMAINS[k]||{});
+  out[k]={name:base.name||k,lang:base.lang||'ar',domains:Array.from(sec.querySelectorAll('.nd-domain')).map(dm=>({id:dm.dataset.did||('d'+Math.random().toString(36).slice(2,7)),name:(dm.querySelector('.nd-name')||{}).value||'',icon:(dm.querySelector('.nd-icon')||{}).value||'star',texts:Array.from(dm.querySelectorAll('.nd-text')).map(x=>x.value.trim())}))};});
+ return out;}
+function openNoteDomainsEditor(){const rows=$('#note-domains-rows');if(rows)rows.innerHTML=noteDomainsEditorHTML(getNoteDomains());
+ const e=$('#note-domains-err');if(e)e.innerHTML='';
+ const ov=$('#note-domains-overlay');if(ov)ov.classList.remove('hidden');
+ $$('#note-domains-rows .nd-del').forEach(b=>b.addEventListener('click',()=>{const sec=b.closest('.nd-subject');const k=sec.dataset.sub;
+  const D=getNoteDomains();const j=+b.dataset.j;
+  if(D[k].domains.length<=1){toast('لا يمكن حذف آخر مجال في المادة');return;}
+  D[k].domains.splice(j,1);
+  state.settings.noteDomains=D;save();openNoteDomainsEditor();}));
+ $$('#note-domains-rows .nd-add').forEach(b=>b.addEventListener('click',()=>{const sec=b.closest('.nd-subject');const k=sec.dataset.sub;
+  const D=getNoteDomains();D[k].domains.push({id:'d'+Date.now().toString(36),name:'مجال جديد',icon:'star',texts:['','','','','']});
+  state.settings.noteDomains=D;save();openNoteDomainsEditor();}));}
+$('#btn-note-domains').addEventListener('click',()=>openNoteDomainsEditor());
+$('#btn-note-domains-close').addEventListener('click',()=>$('#note-domains-overlay').classList.add('hidden'));
+$('#btn-note-domains-reset').addEventListener('click',async()=>{if(!await askConfirm('استعادة مجالات الملاحظات الافتراضية؟ تُفقد تعديلاتك على المجالات.'))return;
+ delete state.settings.noteDomains;save();openNoteDomainsEditor();toast('استُعيدت المجالات الافتراضية');});
+$('#btn-note-domains-save').addEventListener('click',()=>{const D=readNoteDomainsEditor();
+ const v=validateNoteDomains(D);const e=$('#note-domains-err');
+ if(!v.ok){if(e)e.innerHTML='<div class="alert bad">'+v.errors.map(esc).join('<br>')+'</div>';return;}
+ state.settings.noteDomains=D;save();if(e)e.innerHTML='<div class="alert ok">حُفظت المجالات — تُطبَّق فورًا على الملاحظات الآلية وتدخل في النسخة الاحتياطية.</div>';
+ renderNotesReview();toast('حُفظت مجالات الملاحظات');});
+$('#btn-notes-review').addEventListener('click',()=>renderNotesReview());
+$('#btn-notes-ai-all').addEventListener('click',()=>genNotesAIAll());
+$('#btn-notes-confirm-migrate').addEventListener('click',async()=>{
+ const c1=$('#chk-appr'),c2=$('#appr-confirm');
+ if(c1)c1.checked=true;
+ if(c2){c2.checked=true;const st=$('#appr-status');if(st)st.textContent='التقديرات والملاحظات مؤكَّدة — ستُرحَّل في الترحيل القادم مع العلامات.';}
+ toast('أُكّدت الملاحظات — يبدأ الترحيل الشامل بالحقن');
+ await runInjectExport();});
+
 /* ================= استيراد XLSX ================= */
 function detectSheetMeta(ws){const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
  let head='';for(let i=0;i<Math.min(6,rows.length);i++){const line=rows[i].join(' ');if(/السنة|الفوج|المادة|الرياضيات|العربية/.test(line)){head=line;break;}}
@@ -1275,20 +1725,25 @@ $('#file-xlsx').addEventListener('change',async e=>{const f=e.target.files[0];if
  }catch(err){toast('تعذّر قراءة الملف: '+err.message);}
  /* v1.3 — تصفير قيمة المدخل: بدونه لا يُطلق اختيار نفس الملف حدث change من جديد، فيبقى الجدول فارغًا بعد التفريغ */
  e.target.value='';});
-async function importSheet(i){const s=sessionSheets[i];if(!s)return;
+async function importSheet(i,opts){const s=sessionSheets[i];if(!s)return;
  if(isWorksheetName(s.name)){toast('ورقة «'+s.name+'» تُتجاهل — ورقة worksheet لا تُعالج');return;}
  const {rows,hdrIdx}=s.meta;
  const y=+$('#dig-year').value;
- const sub=detectSubject(rows[hdrIdx],s.name)||curSubject();
+ const sub=(opts&&opts.sub)||detectSubject(rows[hdrIdx],s.name)||curSubject();
  if(sub){const spEl=$('#dig-spec');if(spEl)spEl.value=specForSubject(sub);fillSubjectSelect(sub);}
  let cm=colMap(rows,hdrIdx,sub,y);
  /* v1.4 — أعمدة لم تُطابَق آليًا: ربط يدوي قبل الإدخال (v5) — يُحفظ الربط للمادة+السنة */
+ const mapKey=digMapKey(((SUBJECTS[y]||[]).find(x=>x.k===sub)||{}).n||sub, YEAR_NAMES[y]||('السنة '+y));
  if(cm.unmatched.length){
-  toast('الورقة «'+s.name+'»: أعمدة لم تُطابَق آليًا — اربطها قبل إدخالها، أو ألغِ لتخطّي هذه الورقة وحدها.');
-  const mapKey=digMapKey(((SUBJECTS[y]||[]).find(x=>x.k===sub)||{}).n||sub, YEAR_NAMES[y]||('السنة '+y));
-  const cont2=await digMappingPromise(cm.unmatched,mapKey);
-  if(!cont2)return;
-  cm=colMap(rows,hdrIdx,sub,y);
+  if(opts&&opts.auto){
+   /* v1.7 — الوضع الذكي: العمود الغامض يذهب إلى شاشة الشك ولا يوقف التدفق */
+   cm.unmatched.forEach(u=>addDoubt({kind:'column',sheet:s.name,sub,comp:u.label,value:'',reason:'عمود «'+u.label+'» لم يُطابَق آليًا — لم يُدخل في التفريغ',source:'استيراد إكسيل',data:{sheetIdx:i,mapKey,ci:u.ci,label:u.label}}));
+  }else{
+   toast('الورقة «'+s.name+'»: أعمدة لم تُطابَق آليًا — اربطها قبل إدخالها، أو ألغِ لتخطّي هذه الورقة وحدها.');
+   const cont2=await digMappingPromise(cm.unmatched,mapKey);
+   if(!cont2)return;
+   cm=colMap(rows,hdrIdx,sub,y);
+  }
  }
  let added=0,updated=0,totalRows=0;const rejected=[],unmatched=[];
  const newIds=new Set();const snap=new Map();
@@ -1340,12 +1795,26 @@ async function importSheet(i){const s=sessionSheets[i];if(!s)return;
  if(!imported&&!unmatched.length)toast('عولجت ورقة «'+s.name+'» لكن لم يُطابَق أي تلميذ — تحقق من السنة والفوج وأن الورقة تحوي صفوف تلاميذ بهوية (رقم تعريف أو لقب واسم).');
  else toast('ورقة «'+s.name+'» ('+((SUBJECTS[y].find(x=>x.k===sub)||{}).n||sub)+'): مستورد '+imported+' من '+totalRows+' تلميذًا ببياناته كاملة ('+added+' جديد، '+updated+' محدَّث)'+(unmatched.length?' — '+unmatched.length+' غير مطابق لم يُسقَط (انظر القائمة أدناه)':'')+(rejected.length?' — '+rejected.length+' علامة مرفوضة (انظر الرسائل الحمراء)':''));
  logAct('معالجة ورقة إكسيل: '+s.name+' ('+added+' جديد)');
- if(rejected.length||unmatched.length||(cm.dupNotes||[]).length){
+ /* v1.7 — الوضع الذكي: المشكوك فيه يذهب إلى شاشة التنبيه (لا قائمتين) */
+ if(opts&&opts.auto){
+  unmatched.forEach(u=>{const reason=String(u.reason||'');
+   const kind=reason.includes('مكرر')?'duplicate':reason.includes('تعارض')?'identity':'pupil';
+   addDoubt({kind,sheet:s.name,sub,comp:'',value:u.sid||'',reason:reason||'تلميذ غير مطابق',source:'استيراد إكسيل',data:{row:u.row,sid:u.sid,surname:u.surname,name:u.name,sheetIdx:i}});});
+  rejected.forEach(x=>{const row=s.meta.rows[x.row-1]||[];
+   const sid=cm.sid>=0?String(row[cm.sid]||'').trim():'';
+   const surname=cm.surname>=0?String(row[cm.surname]||'').trim():'';
+   const name=cm.name>=0?String(row[cm.name]||'').trim():'';
+   const dob=cm.dob>=0?String(row[cm.dob]||'').trim():'';
+   const fm=findPupilStrict(sid,surname,name,dob,y);
+   addDoubt({kind:'mark',sheet:s.name,sub,comp:x.col,value:x.value,reason:'علامة مرفوضة ('+x.state+') — لم تُرحَّل',source:'استيراد إكسيل',data:{row:x.row,sid,surname,name,dob,pupilId:fm.p?fm.p.id:''}});});
+ }
+ if((opts&&opts.auto)?(cm.dupNotes||[]).length:(rejected.length||unmatched.length||(cm.dupNotes||[]).length)){
   const box=$('#dig-alerts');
   if(box)box.innerHTML+=(cm.dupNotes||[]).map(n=>'<div class="alert warn"><button class="alert-x" type="button" title="إغلاق هذه الرسالة" aria-label="إغلاق">×</button><span>'+esc(n)+'</span></div>').join('')
-   +(unmatched.length?'<div class="alert warn"><button class="alert-x" type="button" title="إغلاق هذه الرسالة" aria-label="إغلاق">×</button><span>تلاميذ غير مطابقين في ورقة «'+esc(s.name)+'» ('+unmatched.length+') — لم يُسقَط أيٌّ منهم ولم يُدمج بصمت؛ صحّح الهوية في الملف أو أضف التلميذ يدويًا ثم أعد المعالجة:<br>'+unmatched.slice(0,15).map(u=>'صف '+u.row+' «'+esc((u.surname+' '+u.name).trim()||u.sid||'—')+'» — '+esc(u.reason)).join('<br>')+(unmatched.length>15?'<br>…و'+(unmatched.length-15)+' آخرون':'')+'</span></div>':'')
-   +(rejected.length?'<div class="alert bad"><button class="alert-x" type="button" title="إغلاق هذه الرسالة" aria-label="إغلاق">×</button><span>علامات مرفوضة في ورقة «'+esc(s.name)+'» ('+rejected.length+') — لم تُرحَّل: '+rejected.slice(0,10).map(x=>'صف '+x.row+' «'+esc(x.col)+'»: «'+esc(x.value)+'»').join('؛ ')+(rejected.length>10?'؛ …و'+(rejected.length-10)+' أخرى':'')+'</span></div>':'');
+   +(!(opts&&opts.auto)&&unmatched.length?'<div class="alert warn"><button class="alert-x" type="button" title="إغلاق هذه الرسالة" aria-label="إغلاق">×</button><span>تلاميذ غير مطابقين في ورقة «'+esc(s.name)+'» ('+unmatched.length+') — لم يُسقَط أيٌّ منهم ولم يُدمج بصمت؛ صحّح الهوية في الملف أو أضف التلميذ يدويًا ثم أعد المعالجة:<br>'+unmatched.slice(0,15).map(u=>'صف '+u.row+' «'+esc((u.surname+' '+u.name).trim()||u.sid||'—')+'» — '+esc(u.reason)).join('<br>')+(unmatched.length>15?'<br>…و'+(unmatched.length-15)+' آخرون':'')+'</span></div>':'')
+   +(!(opts&&opts.auto)&&rejected.length?'<div class="alert bad"><button class="alert-x" type="button" title="إغلاق هذه الرسالة" aria-label="إغلاق">×</button><span>علامات مرفوضة في ورقة «'+esc(s.name)+'» ('+rejected.length+') — لم تُرحَّل: '+rejected.slice(0,10).map(x=>'صف '+x.row+' «'+esc(x.col)+'»: «'+esc(x.value)+'»').join('؛ ')+(rejected.length>10?'؛ …و'+(rejected.length-10)+' أخرى':'')+'</span></div>':'');
   bindAlertClose();}
+ return {added,updated,totalRows,rejected,unmatched};
 }
 function importSheetIdentities(i){const s=sessionSheets[i];if(!s)return;
  if(isWorksheetName(s.name)){toast('ورقة «'+s.name+'» تُتجاهل — ورقة worksheet لا تُعالج');return;}
@@ -1371,7 +1840,8 @@ function importSheetIdentities(i){const s=sessionSheets[i];if(!s)return;
  noteLastImport({sheet:s.name,sub:'',at:new Date().toISOString(),added:[...newIds],updated:[],rejected:[],unmatched});
  save();renderDigTable();renderDash();
  toast('مستورد '+(added+kept)+' من '+totalRows+' من التبويب الأول «'+s.name+'» مرتبين كما في الورقة: '+added+' تلميذ جديد'+(kept?'، '+kept+' موجودون مسبقًا':'')+(unmatched.length?' — '+unmatched.length+' غير مطابق لم يُسقَط: '+unmatched.slice(0,5).map(u=>'صف '+u.row+' «'+esc((u.surname+' '+u.name).trim()||u.sid||'—')+'» ('+u.reason+')').join('؛ '):''));
- logAct('إدراج تلاميذ التبويب الأول: '+s.name+' ('+added+' جديد)');}
+ logAct('إدراج تلاميذ التبويب الأول: '+s.name+' ('+added+' جديد)');
+ return {added,kept,totalRows,unmatched};}
 $('#btn-import-first-tab').addEventListener('click',()=>{if(!sessionSheets.length){toast('استورد وثيقة إكسيل أولًا — التبويبات تظهر بعد الاستيراد');return;}importSheetIdentities(0);});
 $('#btn-import-all-sheets').addEventListener('click',async()=>{
   if(!sessionSheets.length){toast('استورد وثيقة إكسيل أولًا — الأوراق تظهر بعد الاستيراد');return;}
@@ -1472,7 +1942,7 @@ function visionRowsToReview(rows,photo){(rows||[]).forEach(r=>{
   const m=findPupilFor(r,photo.section);
   reviewRows.push({r,photo:photo.name,section:photo.section,sub,comp:mm.comp,cont:mm.cont,exam:mm.exam,contParts:mm.contParts,match:m,manualId:'',checked:m.p!=null});});
  renderReview();}
-async function readPhoto(ph){const key=localStorage.getItem(KEY_KEY);
+async function readPhoto(ph,opts){const key=localStorage.getItem(KEY_KEY);
  if(!key){ph.status='تحتاج مفتاحًا';renderScanList();showKeyAlert();toast('القراءة البصرية تحتاج مفتاح Gemini — أدخله من قسم المساعد');return;}
  $('#scan-key-alert').innerHTML='';
  ph.status='جارٍ القراءة…';renderScanList();
@@ -1483,9 +1953,9 @@ async function readPhoto(ph){const key=localStorage.getItem(KEY_KEY);
   const data=JSON.parse(m[0]);const before=reviewRows.length;
   const allLabels=[];(data.rows||[]).forEach(r=>(r.marks||[]).forEach(m=>allLabels.push(m.label)));
   const det=detectSubject(allLabels,ph.section);if(det)ph.subject=det;
-  visionRowsToReview(data.rows||[],ph);
+  if((opts&&opts.auto)||scanAutoMode)autoRouteVisionRows(data.rows||[],ph);else visionRowsToReview(data.rows||[],ph);
   ph.status='مقروءة';renderScanList();
-  $('#scan-status').textContent='اكتملت قراءة «'+ph.name+'» — '+(reviewRows.length-before)+' صفًا في جدول المراجعة. راجع قبل الاعتماد.';
+  $('#scan-status').textContent=((opts&&opts.auto)||scanAutoMode)?('اكتملت قراءة «'+ph.name+'» — اعتُمد آليًا '+smartStats.auto+' صفًا؛ والمشكوك فيه في شاشة التنبيه.'):'اكتملت قراءة «'+ph.name+'» — '+(reviewRows.length-before)+' صفًا في جدول المراجعة. راجع قبل الاعتماد.';
   logAct('قراءة صورة بالذكاء الاصطناعي: '+ph.name+' ('+(reviewRows.length-before)+' صفًا)');}
  catch(err){ph.status='تعذّرت القراءة';renderScanList();
   $('#scan-status').innerHTML='تعذّرت قراءة «'+esc(ph.name)+'»: '+esc(err.message)+' — <button class="btn soft sm" id="btn-retry-scan" type="button">إعادة المحاولة</button>';
@@ -1503,7 +1973,7 @@ function updateScanQueue(){
 async function advanceScanQueue(){
   if(!scanQueue.length)return;
   scanQueuePos++;
-  if(scanQueuePos>=scanQueue.length){scanQueue=[];scanQueuePos=0;updateScanQueue();toast('اكتملت كل الأوراق — راجع الجدول ثم اعتمد وترحّل.');return;}
+  if(scanQueuePos>=scanQueue.length){scanQueue=[];scanQueuePos=0;scanAutoMode=false;updateScanQueue();toast('اكتملت كل الأوراق — راجع الجدول ثم اعتمد وترحّل.');return;}
   updateScanQueue();
   const ph=scanPhotos.find(x=>x.id===scanQueue[scanQueuePos]);
   if(!ph){advanceScanQueue();return;}
@@ -1933,7 +2403,7 @@ function computeSurgicalTargets(){
   const bySheet={};
   sessionWb.SheetNames.forEach(sn=>{if(isWorksheetName(sn))return;
    const ws=sessionWb.Sheets[sn];const meta=detectSheetMeta(ws);
-   const sub=detectSubject(meta.rows[meta.hdrIdx],sn)||curSubject();
+   const sub=detectSubject(meta.rows[meta.hdrIdx],sn);if(!sub)return; /* v1.7 — ورقة بلا مادة معروفة لا تُرحَّل */
    const y=+$('#dig-year').value;
    const cm=colMap(meta.rows,meta.hdrIdx,sub,y);
    if(cm.exam<0&&cm.cont<0&&cm.contSingle<0&&cm.appr<0&&cm.note<0&&!Object.keys(cm.comps||{}).length)return;
@@ -1960,7 +2430,7 @@ function computeSurgicalTargets(){
     else if(cm.cont>=0&&comps.length===0&&m.cont!==''&&m.cont!=null){const vc=validMark(m.cont);if(vc.state==='ok')collect(r,cm.cont,vc.value,false);else skipped.push('«'+p.surname+' '+p.name+'» — تقويم مرفوض: '+vc.msg);}
     if(cm.exam>=0&&m.exam!==''&&m.exam!=null){const ve=validMark(m.exam);if(ve.state==='ok')collect(r,cm.exam,ve.value,false);else skipped.push('«'+p.surname+' '+p.name+'» — اختبار مرفوض: '+ve.msg);}
     if(apprOk){/* v1.5 — خانة واحدة: النص المدمج (التقدير — الملاحظة) يُكتب في عمود الملاحظات الرسمي (obs) وحده */
-     const obsTxt=getObsText(p);const obsCol=cm.note>=0?cm.note:cm.appr;
+     const obsTxt=getObsTextFor(p,sub); /* v1.7 — ملاحظة التخصص لمادتها */const obsCol=cm.note>=0?cm.note:cm.appr;
      if(obsCol>=0&&obsTxt)collect(r,obsCol,obsTxt,true);}}
   });
   return {targets,bySheet,skipped,filledSkipped,apprOk};
