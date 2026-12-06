@@ -174,6 +174,20 @@ footer.app .credit{font-weight:800;color:var(--text)}
 .doubt-item{border:1.5px solid var(--warn);border-radius:.8rem;padding:.6rem .8rem;margin-top:.5rem;background:var(--surface)}
 .doubt-item.resolved{opacity:.55}
 .doubt-ic{width:1.4em;height:1.4em;vertical-align:-.3em}
+
+.flow-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin-top:.6rem}
+@media(max-width:640px){.flow-tiles{grid-template-columns:1fr}}
+.flow-tile{display:flex;flex-direction:column;align-items:center;gap:.35rem;text-align:center;padding:1.1rem .7rem;border:2px solid var(--line);border-radius:1rem;background:var(--surface2);cursor:pointer;font:inherit;color:inherit}
+.flow-tile:hover{border-color:var(--accent)}
+.flow-tile.current{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.flow-tile.done{border-color:var(--ok);background:var(--ok-bg)}
+.flow-num{display:inline-grid;place-items:center;width:2.1rem;height:2.1rem;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:900;font-size:1.15rem}
+.flow-tile.done .flow-num{background:var(--ok)}
+.flow-ic{width:2.4rem;height:2.4rem;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.flow-tile b{font-size:1.05rem}
+.flow-state{font-size:.8rem;font-weight:800;color:var(--muted)}
+.flow-tile.done .flow-state{color:var(--ok)}
+.flow-tile{margin-bottom:.2rem}
 .note-row td{vertical-align:middle}
 </style>
 <style>
@@ -282,6 +296,50 @@ footer.app .credit{font-weight:800;color:var(--text)}
     </div>
   </div>
 
+  <div class="card flow-card" id="flow-card">
+    <h2><svg class="ic" viewBox="0 0 24 24"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>الرقمنة في ثلاث خطوات فقط</h2>
+    <p class="lead">خطوة واحدة واضحة في كل مرة — استورد، ثم اقرأ الصور، ثم راجع الملاحظات ورحّل وصدّر. كل ما هو واضح يُعتمد آليًا بصمت ولا يظهر لك أبدًا؛ لا يظهر إلا ما فيه شك في «شاشة التنبيه».</p>
+    <div class="flow-tiles">
+      <button class="flow-tile" id="flow-step1" type="button">
+        <span class="flow-num">1</span>
+        <svg class="flow-ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        <b>استيراد ذكي</b>
+        <span class="small muted">ملف الرقمنة الرسمي — يتفرغ آليًا ويتعرف على الاختصارات</span>
+        <span class="flow-state" id="flow-state-1">لم تبدأ</span>
+      </button>
+      <button class="flow-tile" id="flow-step2" type="button">
+        <span class="flow-num">2</span>
+        <svg class="flow-ic" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>
+        <b>صور / ملف</b>
+        <span class="small muted">صورة أو أكثر أو ملف آخر — يقرؤها الذكاء ويضع كل علامة في مكانها الصحيح</span>
+        <span class="flow-state" id="flow-state-2">لم تبدأ</span>
+      </button>
+      <button class="flow-tile" id="flow-step3" type="button">
+        <span class="flow-num">3</span>
+        <svg class="flow-ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <b>ملاحظات وترحيل وتصدير</b>
+        <span class="small muted">الملاحظات تُدرج آليًا — راجع وعدّل في مكان واحد ثم أكّد وترحّل وصدّر</span>
+        <span class="flow-state" id="flow-state-3">لم تبدأ</span>
+      </button>
+    </div>
+    <input type="file" id="file-flow1" accept=".xlsx,.xls" class="hidden">
+    <input type="file" id="file-flow2" accept="image/*,.pdf,.xlsx,.xls" multiple class="hidden">
+    <div class="row mt">
+      <span class="badge b-warn" id="flow-doubts-badge" style="display:none;cursor:pointer"></span>
+      <span class="small muted" id="flow-status">ابدأ بالخطوة 1 — استورد ملف الرقمنة.</span>
+    </div>
+    <div class="row mt" id="flow-view-row"><span class="small muted">عرض الجدول:</span>
+      <button class="btn sm" id="flow-view-subject" type="button">مادة مادة</button>
+      <button class="btn soft sm" id="flow-view-full" type="button">الورقة كاملة</button>
+      <span class="small muted" id="flow-view-note"></span>
+    </div>
+    <div class="row mt" id="flow-step3-bar" style="display:none">
+      <button class="btn" id="btn-flow-confirm-migrate" type="button">تأكيد وترحيل</button>
+      <button class="btn ghost" id="btn-flow-export" type="button">تصدير الملف المحقون</button>
+      <span class="small muted" id="flow-step3-note"></span>
+    </div>
+  </div>
+
   <div class="steps">
     <div class="step">
       <h3><span class="num">1</span>استيراد الوثيقة الرسمية (إكسيل)</h3>
@@ -348,7 +406,7 @@ footer.app .credit{font-weight:800;color:var(--text)}
     <div class="row"><span class="badge b-warn" id="doubt-count">لا شكوك بعد</span><span class="small muted" id="doubt-summary"></span></div>
     <div id="doubt-list" class="mt"></div>
     <div class="row mt">
-      <button class="btn" id="btn-adopt-doubts" type="button">اعتماد العلامات</button>
+      <button class="btn" id="btn-adopt-doubts" type="button">اعتماد العلامات — وتخطّي المشكوك</button>
       <button class="btn soft" id="btn-skip-all-doubts" type="button">تخطّي الكل (يُسجَّل في التقرير)</button>
     </div>
     <div id="doubt-report" class="mt"></div>
@@ -423,6 +481,11 @@ footer.app .credit{font-weight:800;color:var(--text)}
     </div>
     <p class="small muted mt">إن ظهر خطأ <b>service-not-allowed</b> أو <b>network</b> فخدمة تعرف Google غير متاحة على الجهاز — عندها استعمل «بديل Gemini الصوتي»: سجّل العلامة صوتيًا من قسم مساعد Gemini بمفتاحك، أو واصل بالإدخال اليدوي.</p>
   </div>
+  <details class="card" id="adv-tools">
+    <summary style="cursor:pointer;font-weight:800">إعدادات متقدمة</summary>
+    <p class="small muted mt">أدوات متقدمة لمن أرادها — المسار الرئيسي أعلاه (الخطوات الثلاث) يكفي وحده. كل أداة هنا ما زالت تعمل كما كانت.</p>
+    <div class="row mt" id="adv-tools-row" style="flex-wrap:wrap"></div>
+  </details>
 </section>
 
 <!-- ================= REPORT CARDS ================= -->
@@ -796,7 +859,25 @@ const DIG_SLOT_DEFS = [
   { key:'mark', label:'العلامة', match:['علامة','نقطة'] }
 ];
 function digSlotDef(key){ return DIG_SLOT_DEFS.find(d=> d.key===key) || null; }
-const DIG_TOKEN_DICT = { 'ق':'reading', 'مح':'reading', 'ت':'oral' };
+const DIG_TOKEN_DICT = { 'ق':'reading', 'مح':'reading', 'ت':'oral', 'ش':'oral', 'ك':'writing', 'ا':'writing', 'إ':'writing' };
+/* v1.8 — قاموس الاختصارات: تسميات مختصرة كما تُكتب في الملفات المرفقة (بعد تطبيع digNormLabel: إ→ا، ة تبقى) */
+const DIG_ABBREV = {
+  'ق+مح':'reading', 'ق +مح':'reading', 'ق ومح':'reading', 'ق مح':'reading',
+  'ت+ش':'oral', 'ت ش':'oral', 'ت وش':'oral', 'تعبير شفهي':'oral', 'تعبير شفوي':'oral',
+  'ك+إ':'writing', 'ك+ا':'writing', 'ا+ك':'writing', 'ك وإ':'writing', 'كتابة وإملاء':'writing', 'كتابة واملاء':'writing',
+  'إ+ك':'writing', 'انتاج كتابي':'writing',
+  'ع اختبار':'exam', 'ع. اختبار':'exam',
+  'م ت م':'contAvg', 'م.ت.م':'contAvg', 'معدل تقويم مستمر':'contAvg',
+  'ت+م':'data', 'ا+ح':'numbers', 'م+ق':'measure', 'ف+ه':'geometry'
+};
+/* v1.8 — التسميات الفرنسية الرسمية واختصاراتها (مفاتيح بصيغة صغيرة بلا تشكيل بعد NFD) */
+const DIG_FR_SYNONYMS = {
+  'lecture':'reading', 'lecture et memorisation':'reading', 'memorisation':'reading',
+  'comprehension orale':'oral', 'expression orale':'oral', 'oral':'oral',
+  'expression ecrite':'writing', 'production ecrite':'writing', 'ecriture':'writing', 'dictee':'writing',
+  'examen':'exam', 'controle continu':'contAvg', 'evaluation continue':'contAvg',
+  'moyenne':'subjAvg', 'moyenne de la matiere':'subjAvg', 'note':'mark'
+};
 const DIG_PAPER_SYNONYMS = {
   'تعبير وتواصل':'oral', 'ت وت':'oral', 'تعبير و تواصل':'oral',
   'ق مح':'reading', 'ق ومح':'reading', 'ق':'reading', 'مح':'reading',
@@ -805,7 +886,10 @@ const DIG_PAPER_SYNONYMS = {
   'اعداد وحساب':'numbers', 'أعداد وحساب':'numbers',
   'مقادير وقياس':'measure', 'تنظيم معطيات':'data', 'فضاء وهندسة':'geometry',
   'اختبار':'exam', 'امتحان':'exam', 'تقويم مستمر':'contAvg', 'معدل المادة':'subjAvg',
-  'العلامة':'mark', 'النقطة':'mark', 'علامة':'mark', 'نقطة':'mark'
+  'العلامة':'mark', 'النقطة':'mark', 'علامة':'mark', 'نقطة':'mark',
+  'ق+مح':'reading', 'ت+ش':'oral', 'ك+إ':'writing', 'ك+ا':'writing', 'ا+ك':'writing',
+  'م ت م':'contAvg', 'م.ت.م':'contAvg', 'ع اختبار':'exam', 'ت+م':'data', 'ا+ح':'numbers',
+  'م+ق':'measure', 'ف+ه':'geometry', 'ش':'oral', 'ك':'writing', 'ا':'writing'
 };
 function digNormLabel(s){
   return String(s||'')
@@ -837,12 +921,25 @@ function digIsSidLabel(n){
 function digPaperSlot(label){
   const n = digNormLabel(label);
   if(DIG_PAPER_SYNONYMS[n]) return DIG_PAPER_SYNONYMS[n];
-  if(n.includes('+')){
-    const toks = n.split('+').map(s=> s.trim()).filter(Boolean);
-    if(toks.length > 1 && toks.every(tk=> DIG_TOKEN_DICT[tk])){
-      const slots = toks.map(tk=> DIG_TOKEN_DICT[tk]);
-      if(slots.every(s=> s === slots[0])) return slots[0];
-      if(slots.includes('reading')) return 'reading';
+  if(DIG_ABBREV[n]) return DIG_ABBREV[n];
+  /* v1.8 — فرنسية: صيغة صغيرة بلا تشكيل */
+  const nf = n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  if(DIG_FR_SYNONYMS[nf]) return DIG_FR_SYNONYMS[nf];
+  for(const k of Object.keys(DIG_FR_SYNONYMS)){ if(k.includes(' ') && nf.includes(k)) return DIG_FR_SYNONYMS[k]; }
+  for(const k of Object.keys(DIG_FR_SYNONYMS)){ if(!k.includes(' ') && nf.includes(k)) return DIG_FR_SYNONYMS[k]; }
+  /* v1.8 — قاعدة عامة: تقسيم التسمية على «+» أو «و» ومطابقة كل جزء بأحرفه الأولى؛
+     لا يُحل إلا إن اتفقت كل الأجزاء على خانة واحدة — وإلا يبقى غامضًا فيذهب إلى شاشة التنبيه. */
+  const parts = n.split(/\+|\s+و\s+|\sو\s/).map(s=> s.trim()).filter(Boolean);
+  if(parts.length > 1){
+    const slots = parts.map(tk=>{
+      if(DIG_TOKEN_DICT[tk]) return DIG_TOKEN_DICT[tk];
+      if(DIG_ABBREV[tk]) return DIG_ABBREV[tk];
+      for(const def of DIG_SLOT_DEFS){ if(def.match.some(m=> digNormLabel(m)===tk || tk.includes(digNormLabel(m)))) return def.key; }
+      return null;
+    });
+    if(slots.every(x=> x)) {
+      if(slots.every(x=> x === slots[0])) return slots[0];
+      return null; /* أجزاء متعارضة — غامض، لا تخمين */
     }
   }
   return null;
@@ -1069,7 +1166,7 @@ function load(){try{const r=localStorage.getItem(DB_KEY);if(r){const d=JSON.pars
  if(!state.settings.years)state.settings.years=['2026/2027'];
  if(!state.settings.archived)state.settings.archived=[];
  if(!state.settings.font)state.settings.font='Cairo';
- if(!state.settings.digView)state.settings.digView='subject';
+ if(!state.settings.digView)state.settings.digView='full'; /* v1.8 — الافتراضي: كما في الورقة */
  /* v1.3 — نطاقات تقدير مخصصة تالفة تُحذف فيعود الافتراضي الخماسي */
  if(state.settings.apprRanges&&!validateApprRanges(state.settings.apprRanges).ok)delete state.settings.apprRanges;
  /* v1.7 — مجالات ملاحظات مخصصة تالفة تُحذف فيعود الافتراضي */
@@ -1196,7 +1293,7 @@ function bindDigInputs(tb){
   state.pupils=state.pupils.filter(x=>x.id!==b.dataset.del);save();renderDigTable();renderDash();logAct('حذف تلميذ من جدول الرقمنة');}));
 }
 function renderDigTable(){syncDigViewButtons();
- if((state.settings.digView||'subject')==='full'){renderDigTableFull();return;}
+ if((state.settings.digView||'full')==='full'){renderDigTableFull();return;}
  const sub=(SUBJECTS[+$('#dig-year').value]||[]).find(s=>s.k===curSubject());
  const tb=$('#dig-tbl tbody');
  if(!sub){const th0=$('#dig-tbl thead');if(th0)th0.innerHTML='<tr>'+['الرقم','رقم التعريف','اللقب','الاسم','تاريخ الميلاد','الملاحظات'].map(h=>'<th>'+h+'</th>').join('')+'</tr>';
@@ -1246,11 +1343,15 @@ function renderDigTable(){syncDigViewButtons();
  bindDigInputs(tb);}
 
 /* ================= شاشة الإدخال المرنة: مادة مادة / الورقة كاملة (v1.6) ================= */
-function syncDigViewButtons(){const v=state.settings.digView||'subject';
+function syncDigViewButtons(){const v=state.settings.digView||'full';
   const a=$('#dig-view-subject'),b=$('#dig-view-full');
   if(a)a.className='btn'+(v==='subject'?'':' soft')+' sm';
   if(b)b.className='btn'+(v==='full'?'':' soft')+' sm';
   const n=$('#dig-view-note');if(n)n.textContent=v==='full'?'المشهد الكامل: كل المواد في صف واحد لكل تلميذ — والعدادات تحسب مادة-تلميذ.':'مشهد مادة مادة: جدول مادة واحدة بأعمدة ملفها الرسمي.';
+  const fa=$('#flow-view-subject'),fb=$('#flow-view-full');
+  if(fa)fa.className='btn'+(v==='subject'?'':' soft')+' sm';
+  if(fb)fb.className='btn'+(v==='full'?'':' soft')+' sm';
+  const fn=$('#flow-view-note');if(fn)fn.textContent=v==='full'?'الافتراضي: كما في الورقة — كل المواد في صف واحد لكل تلميذ.':'مادة مادة: جدول مادة واحدة بأعمدة ملفها الرسمي.';
 }
 function setDigView(v){state.settings.digView=v;save();syncDigViewButtons();renderDigTable();}
 function renderDigTableFull(){
@@ -1321,7 +1422,12 @@ const DOUBT_ICONS={
  subject:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0-20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01'
 };
 function doubtIconSVG(kind){const d=DOUBT_ICONS[kind]||DOUBT_ICONS.subject;return '<svg class="ic doubt-ic" viewBox="0 0 24 24"><path d="'+esc(d)+'"/></svg>';}
-function addDoubt(d){d.id=d.id||uid();d.status=d.status||'open';doubtList.push(d);
+function addDoubt(d){d.id=d.id||uid();d.status=d.status||'open';
+ /* v1.8 — لا شك مكرر: إعادة معالجة ورقة بعد ربط عمود كانت تولّد نسخة ثانية من شك العمود الآخر */
+ const _dk=[d.kind,d.sheet,d.sub,d.comp,d.value,(d.data&&d.data.surname)||'',(d.data&&d.data.name)||'',(d.data&&d.data.row)||''].map(x=>String(x==null?'':x)).join('|');
+ const _dup=doubtList.find(x=>x.status==='open'&&[x.kind,x.sheet,x.sub,x.comp,x.value,(x.data&&x.data.surname)||'',(x.data&&x.data.name)||'',(x.data&&x.data.row)||''].map(y=>String(y==null?'':y)).join('|')===_dk);
+ if(_dup)return _dup;
+ doubtList.push(d);
  smartStats.doubts=doubtList.filter(x=>x.status==='open').length;
  renderDoubts();return d;}
 function openDoubts(){return doubtList.filter(x=>x.status==='open');}
@@ -1351,12 +1457,14 @@ async function smartImportSheet(i){const s=sessionSheets[i];if(!s)return null;
  smartImportReport();return r;}
 function smartImportReport(){const box=$('#smart-summary');if(!box)return;
  const open=openDoubts().length;
+ renderFlowSteps();
  box.innerHTML='<div class="alert '+(open?'warn':'ok')+'">مستورد '+smartStats.imported+' من '+smartStats.total+' — اعتُمد آليًا '+smartStats.auto+' — فيه شك '+open+(open?' — راجع شاشة التنبيه أدناه':' — لا شكوك، كل شيء واضح.')+'</div>'
   +(open?'<div class="row mt"><button class="btn" id="btn-goto-doubts" type="button">راجع شاشة التنبيه ('+open+')</button></div>':'');
  const g=$('#btn-goto-doubts');if(g)g.addEventListener('click',()=>{const ds=$('#doubt-screen');if(ds){ds.classList.remove('hidden');if(ds.scrollIntoView)ds.scrollIntoView();}});}
 /* نقطة الدخول الواحدة: ملف إكسيل و/أو صور في الجلسة نفسها. */
 async function smartImportFiles(files){const list=Array.from(files||[]);if(!list.length)return;
  smartStats={total:0,imported:0,auto:0,doubts:doubtList.filter(x=>x.status==='open').length};
+ const imgs=[]; /* v1.8 — الصور تُجمع وتُقرأ بعد الإكسيل ورقة ورقة حسب القسم */
  for(const f of list){
   const isXlsx=/\.(xlsx|xls)$/i.test(f.name||'');
   const isImg=/^image\//.test(f.type||'')||/\.(jpe?g|png|webp|gif|pdf)$/i.test(f.name||'');
@@ -1367,15 +1475,18 @@ async function smartImportFiles(files){const list=Array.from(files||[]);if(!list
     renderSheetList();logAct('استيراد ذكي لوثيقة إكسيل: '+f.name);
     for(let i=0;i<sessionSheets.length;i++)await smartImportSheet(i);
    }catch(err){toast('تعذّر قراءة الملف: '+err.message);}}
-  else if(isImg){const mime=f.type||(f.name.toLowerCase().endsWith('.pdf')?'application/pdf':'image/jpeg');
-   const buf=await f.arrayBuffer();const b64=bufToB64(buf);
-   const ph={id:uid(),name:f.name,mime,b64,dataUrl:'data:'+mime+';base64,'+b64,section:defaultSection(),subject:detectSubject([],defaultSection()),status:'جاهزة'};
-   scanPhotos.push(ph);renderScanList();
-   scanAutoMode=true;
-   await readPhoto(ph,{auto:true});
-   /* إن بقيت صور في الطابور فستُقرأ تلقائيًا بعد اعتماد الأولى (وضع ذكي) */
-  }
+  else if(isImg){imgs.push(f);}
   else toast('تُخطّي «'+f.name+'» — الاستيراد الذكي يقبل ملف إكسيل أو صورًا فقط.');}
+ /* v1.8 — الصور ورقة ورقة حسب القسم: الأولى للقسم الأول ثم الثانية للقسم الثاني، مع مؤشر «ورقة N من M» */
+ if(imgs.length){
+  const added=await addScanFiles(imgs);
+  if(added.length){
+   scanAutoMode=true;
+   scanQueue=added.map(p=>p.id);scanQueuePos=0;updateScanQueue();
+   for(let qi=0;qi<added.length;qi++){scanQueuePos=qi;updateScanQueue();await readPhoto(added[qi],{auto:true});flowPhotosDone=true;}
+   scanQueue=[];scanQueuePos=0;updateScanQueue();
+  }
+ }
  scanAutoMode=false; /* انتهت قراءات الوضع الذكي — المسار اليدوي يعود لجدول المراجعة */
  smartImportReport();
  if(!openDoubts().length)toast('اكتمل الاستيراد الذكي — كل شيء واضح واعتُمد آليًا.');}
@@ -1423,7 +1534,8 @@ function renderDoubts(){const scr=$('#doubt-screen');if(!scr)return;
   const inp=document.querySelector('[data-dfix="'+id+'"]');
   const selA=document.querySelector('[data-dassign="'+id+'"]');
   const selS=document.querySelector('[data-dsubject="'+id+'"]');
-  await resolveDoubt(id,act,{fixValue:inp?inp.value:'',assignId:selA?selA.value:'',subject:selS?selS.value:''});}));}
+  await resolveDoubt(id,act,{fixValue:inp?inp.value:'',assignId:selA?selA.value:'',subject:selS?selS.value:''});}));
+ renderFlowSteps();}
 async function resolveDoubt(id,action,payload){const d=doubtList.find(x=>x.id===id);if(!d||d.status!=='open')return false;
  payload=payload||{};
  const markDone=()=>{d.status=action==='skip'?'skipped':'resolved';smartStats.doubts=openDoubts().length;renderDoubts();smartImportReport();};
@@ -1704,6 +1816,62 @@ $('#btn-notes-confirm-migrate').addEventListener('click',async()=>{
  toast('أُكّدت الملاحظات — يبدأ الترحيل الشامل بالحقن');
  await runInjectExport();});
 
+
+/* ================= v1.8 — الحل الجذري: ثلاث أيقونات ================= */
+/* المسار الرئيسي ثلاث خطوات فقط: استيراد ذكي ← صور/ملف ← ملاحظات وترحيل وتصدير.
+   كل ما هو واضح يُعتمد آليًا بصمت ولا يظهر أبدًا؛ لا يظهر إلا ما فيه شك. */
+let flowPhotosDone=false, flowExportDone=false, flowStep3Open=false;
+function flowState(){return {s1:sessionSheets.length>0||smartStats.imported>0, s2:flowPhotosDone, s3:flowExportDone, doubts:openDoubts().length};}
+function renderFlowSteps(){
+  const st=flowState();
+  const cur=!st.s1?1:(!st.s2?2:(!st.s3?3:0));
+  [[1,st.s1],[2,st.s2],[3,st.s3]].forEach(([n,done])=>{
+    const t=$('#flow-step'+n), lb=$('#flow-state-'+n);
+    if(lb)lb.textContent=done?'مكتملة':(cur===n?'جارية — اضغط للبدء':'لم تبدأ');
+    if(t){t.dataset.state=done?'done':(cur===n?'current':'todo');t.classList.toggle('done',!!done);t.classList.toggle('current',cur===n);}
+  });
+  const fs=$('#flow-status');
+  if(fs)fs.textContent=st.s3?'اكتملت الخطوات الثلاث — الملف المحقون جاهز للتصدير.':st.s2?'الخطوة 3 — راجع الملاحظات وعدّلها ثم أكّد وترحّل وصدّر.':st.s1?'الخطوة 2 — أرفق صورة أو أكثر أو ملفًا آخر، أو انتقل مباشرة إلى الخطوة 3.':'الخطوة 1 — استورد ملف الرقمنة.';
+  const bd=$('#flow-doubts-badge');
+  if(bd){bd.textContent=st.doubts+' بانتظار الاعتماد — اضغط لمراجعة شاشة التنبيه';bd.style.display=st.doubts?'inline-block':'none';}
+}
+function autoApprAll(){let n=0;
+ visiblePupils().forEach(p=>{const avg=pupilAvg(p);if(avg==null)return;
+  if(!p.apprLocked)p.appr=appreciation(avg);
+  if(!p.noteLocked)p.note=noteForAvg(avg,seedOf(p));
+  if(!p.obsLocked)delete p.obs;
+  n++;});
+ save();renderDigTable();return n;}
+function openStep3(){
+  const n=autoApprAll();
+  renderNotesReview();
+  flowStep3Open=true;
+  const bar=$('#flow-step3-bar');if(bar)bar.style.display='flex';
+  const nt=$('#flow-step3-note');if(nt)nt.textContent='وُلّدت التقديرات والملاحظات لـ '+n+' تلميذًا — عدّل أي خلية في الجدول أو في قائمة الملاحظات، ثم اضغط «تأكيد وترحيل».';
+  const tbl=$('#dig-tbl');if(tbl&&tbl.scrollIntoView)tbl.scrollIntoView();
+  toast('الخطوة 3 — الملاحظات جاهزة للمراجعة والتعديل في مكان واحد');
+  renderFlowSteps();}
+$('#flow-step1').addEventListener('click',()=>{const f=$('#file-flow1');if(f)f.click();});
+$('#file-flow1').addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);if(files.length)await smartImportFiles(files);e.target.value='';renderFlowSteps();});
+$('#flow-step2').addEventListener('click',()=>{const f=$('#file-flow2');if(f)f.click();});
+$('#file-flow2').addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(!files.length)return;
+ const xls=files.filter(f=>/\.(xlsx|xls)$/i.test(f.name||''));
+ const imgs=files.filter(f=>!/\.(xlsx|xls)$/i.test(f.name||''));
+ if(xls.length){await smartImportFiles(xls);flowPhotosDone=true;}
+ if(imgs.length){const added=await addScanFiles(imgs);
+  if(added.length){scanAutoMode=true;scanQueue=added.map(p=>p.id);scanQueuePos=0;updateScanQueue();
+   for(let qi=0;qi<added.length;qi++){scanQueuePos=qi;updateScanQueue();await readPhoto(added[qi],{auto:true});}
+   scanQueue=[];scanQueuePos=0;updateScanQueue();flowPhotosDone=true;}}
+ scanAutoMode=false;renderFlowSteps();});
+$('#flow-step3').addEventListener('click',()=>openStep3());
+$('#flow-doubts-badge').addEventListener('click',()=>{const ds=$('#doubt-screen');if(ds){ds.classList.remove('hidden');if(ds.scrollIntoView)ds.scrollIntoView();}});
+$('#flow-view-subject').addEventListener('click',()=>setDigView('subject'));
+$('#flow-view-full').addEventListener('click',()=>setDigView('full'));
+$('#btn-flow-confirm-migrate').addEventListener('click',()=>{const b=$('#btn-notes-confirm-migrate');if(b)b.click();});
+$('#btn-flow-export').addEventListener('click',()=>{
+ if(flowExportDone&&sessionFileBuf){downloadBlob(new Blob([sessionFileBuf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),sessionWbName||'وثيقة-النقاط.xlsx');toast('نُزّل الملف المحقون بنفس اسمه');}
+ else{const b=$('#btn-export-surgical');if(b)b.click();}});
+
 /* ================= استيراد XLSX ================= */
 function detectSheetMeta(ws){const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
  let head='';for(let i=0;i<Math.min(6,rows.length);i++){const line=rows[i].join(' ');if(/السنة|الفوج|المادة|الرياضيات|العربية/.test(line)){head=line;break;}}
@@ -1872,6 +2040,17 @@ let scanQueue=[], scanQueuePos=0; /* v1.6 — طابور الأوراق المص
 function scanSections(){if(sessionSheets.length)return sessionSheets.map(s=>s.name);
  return [YEAR_NAMES[+$('#dig-year').value]+' — '+($('#dig-group').value.trim()||'الفوج 1')];}
 function defaultSection(){return scanSections()[0];}
+/* v1.8 — الصورة الأولى للقسم الأول، والثانية للقسم الثاني، وهكذا حسب ترتيب الإرفاق */
+function nextPhotoSection(){const secs=scanSections();if(!secs.length)return defaultSection();
+ return secs[Math.min(scanPhotos.length,secs.length-1)];}
+async function addScanFiles(files){const added=[];
+ for(const f of files){const mime=f.type||(f.name.toLowerCase().endsWith('.pdf')?'application/pdf':'image/jpeg');
+  const buf=await f.arrayBuffer();const b64=bufToB64(buf);
+  const sec=nextPhotoSection();
+  const ph={id:uid(),name:f.name,mime,b64,dataUrl:'data:'+mime+';base64,'+b64,section:sec,subject:detectSubject([],sec),status:'جاهزة'};
+  added.push(ph);scanPhotos.push(ph); /* v1.8 — الدفع داخل الحلقة: القسم التالي يُحسب بعد كل صورة */}
+ scanMime=scanPhotos[0].mime;renderScanList();
+ return added;}
 function renderScanList(){const box=$('#scan-list');if(!scanPhotos.length){box.innerHTML='';return;}
  box.innerHTML=scanPhotos.map(ph=>'<div class="scan-item"><div class="row"><b>'+esc(ph.name)+'</b>'
   +'<span class="badge '+(ph.status==='مقروءة'?'b-ok':ph.status.indexOf('تعذّر')===0?'b-bad':'b-neutral')+'">'+esc(ph.status)+'</span>'
@@ -1888,10 +2067,7 @@ function renderScanList(){const box=$('#scan-list');if(!scanPhotos.length){box.i
  $$('#scan-list [data-read]').forEach(b=>b.addEventListener('click',()=>{const ph=scanPhotos.find(x=>x.id===b.dataset.read);if(ph)readPhoto(ph);}));
  $$('#scan-list [data-delph]').forEach(b=>b.addEventListener('click',()=>{scanPhotos=scanPhotos.filter(x=>x.id!==b.dataset.delph);renderScanList();}));}
 $('#file-scan').addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;
- for(const f of files){const mime=f.type||(f.name.toLowerCase().endsWith('.pdf')?'application/pdf':'image/jpeg');
-  const buf=await f.arrayBuffer();const b64=bufToB64(buf);
-  scanPhotos.push({id:uid(),name:f.name,mime,b64,dataUrl:'data:'+mime+';base64,'+b64,section:defaultSection(),subject:detectSubject([],defaultSection()),status:'جاهزة'});}
- scanMime=scanPhotos[0].mime;
+ await addScanFiles(files);
  $('#scan-status').textContent='أُرفقت '+scanPhotos.length+' صورة — عيّن قسم كل صورة ثم اضغط «قراءة كل الصور».';
  renderScanList();
  $('#scan-preview').innerHTML=scanPhotos.length===1&&scanPhotos[0].mime.startsWith('image')?'<img src="'+scanPhotos[0].dataUrl+'" style="max-width:100%;border-radius:.8rem;border:1px solid var(--line)" alt="الكشف الورقي">':'';e.target.value='';});
@@ -1969,6 +2145,7 @@ function updateScanQueue(){
   const name=cur?cur.name:'';
   box.innerHTML='<div class="alert info">ورقة '+(scanQueuePos+1)+' من '+scanQueue.length+' — «'+esc(name)+'» — راجعها في جدول التحقق واعتمدها، ثم تُقرأ الورقة التالية تلقائيًا. <button class="btn soft sm" id="btn-scan-skip" type="button">تخطي هذه الورقة</button></div>';
   const sk=$('#btn-scan-skip');if(sk)sk.addEventListener('click',()=>{advanceScanQueue();});
+ renderFlowSteps();
 }
 async function advanceScanQueue(){
   if(!scanQueue.length)return;
@@ -2034,6 +2211,7 @@ $('#btn-commit-review').addEventListener('click',()=>{const sel=reviewRows.filte
   if(!dest.apprLocked)delete dest.appr;if(!dest.noteLocked)delete dest.note;
   n++;});
  save();reviewRows=[];$('#review-box').classList.add('hidden');$('#review-confirm').checked=false;
+ flowPhotosDone=true; /* v1.8 — صورة رُحّلت بعد مراجعتها */
  renderDigTable();renderDash();
  toast('رُحّلت '+n+' علامة بعد المراجعة البشرية'+(skipped?' — تُركت '+skipped+' صفوف: راجعها وأسندها يدويًا':''));
  if(skipped)$('#dig-alerts').innerHTML='<div class="alert warn">تُركت '+skipped+' صفوف من المراجعة: '+skipReasons.map(esc).join('؛ ')+'</div>';
@@ -2470,6 +2648,7 @@ async function runInjectExport(){
      +(comp.skipped.length?' تُركت '+comp.skipped.length+' صفوف — انظر التفاصيل أدناه.':'');
     rep.innerHTML='<div class="alert '+(vrf.untouchedOk&&vrf.cellsOk?'ok':'bad')+'">'+esc(msg)+'</div>'
      +(comp.skipped.length?'<div class="alert warn mt">صفوف تُركت مع السبب:<br>'+comp.skipped.slice(0,20).map(esc).join('<br>')+(comp.skipped.length>20?'<br>…و'+(comp.skipped.length-20)+' أخرى':'')+'</div>':'');
+    flowExportDone=true;renderFlowSteps();
     logAct('ترحيل ذكي شامل بالحقن ('+comp.targets.length+' خلية)');
     return {written:comp.targets.length,verifiedWritten,skipped:comp.skipped,filledSkipped:comp.filledSkipped,out:res.out,verify:vrf};
   }catch(err){
@@ -2518,13 +2697,7 @@ $('#btn-export-new').addEventListener('click',()=>{const year=+$('#dig-year').va
  downloadBlob(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'جدول_النقاط_'+$('#dig-year').selectedOptions[0].text+'_'+curTerm()+'.xlsx');
  toast('نُزّل جدول نقاط جديد — ورقة لكل مادة بأعمدة ملفها الرسمي');});
 /* ================= التقديرات والملاحظات الآلية (نطاقات v5 حرفيًا) ================= */
-$('#btn-auto-appr').addEventListener('click',()=>{let n=0;
- visiblePupils().forEach(p=>{const avg=pupilAvg(p);if(avg==null)return;
-  if(!p.apprLocked)p.appr=appreciation(avg);
-  if(!p.noteLocked)p.note=noteForAvg(avg,seedOf(p));
-  if(!p.obsLocked)delete p.obs;
-  n++;});
- save();renderDigTable();toast('وُلّدت التقديرات والملاحظات لـ '+n+' تلميذًا — التقديرات المثبّتة يدويًا لم تُمسّ');
+$('#btn-auto-appr').addEventListener('click',()=>{const n=autoApprAll();toast('وُلّدت التقديرات والملاحظات لـ '+n+' تلميذًا — التقديرات المثبّتة يدويًا لم تُمسّ');
  logAct('توليد آلي للتقديرات والملاحظات ('+n+' تلميذًا)');});
 $('#btn-bulk-appr').addEventListener('click',async()=>{const rows=visiblePupils();if(!rows.length){toast('لا تلاميذ معروضون');return;}
  const ap=$('#bulk-appr').value,nt=$('#bulk-note').value.trim();
@@ -2901,7 +3074,8 @@ function renderAll(){fillSubjectSelect();renderDigTable();renderDash();renderCar
  try{applyFont(state.settings.font,state.settings.fontData);}catch(e){}
  try{renderAnalysis();}catch(e){}
  try{fillYearsList();}catch(e){}
- const fs=$('#bank-f-sy');if(fs&&state.settings.years){const cur=fs.value;fs.innerHTML='<option value="">كل السنوات الدراسية</option>'+state.settings.years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');if(cur)fs.value=cur;}}
+ const fs=$('#bank-f-sy');if(fs&&state.settings.years){const cur=fs.value;fs.innerHTML='<option value="">كل السنوات الدراسية</option>'+state.settings.years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');if(cur)fs.value=cur;}
+ try{renderFlowSteps();}catch(e){}}
 $$('.tab').forEach(t=>t.addEventListener('click',()=>goto(t.dataset.page)));
 $$('[data-goto]').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.goto)));
 $('#btn-dark').addEventListener('click',()=>setTheme(document.documentElement.getAttribute('data-theme')!=='dark'));
@@ -2921,6 +3095,15 @@ load();seedIfEmpty();
 const ses=JSON.parse(localStorage.getItem(SES_KEY)||'null');
 if(ses&&getAccounts().some(a=>a.name===ses.name))enterApp(ses);
 else{$('#auth-view').classList.remove('hidden');}
+
+/* v1.8 — الأدوات المتقدمة تُنقل إلى ركن «إعدادات متقدمة» (تبقى تعمل، ولا تظهر في المسار) */
+(function moveAdvancedTools(){
+  const row=document.querySelector('#adv-tools-row');if(!row)return;
+  ['btn-dig-mapping','btn-appr-editor','btn-note-domains','btn-import-all-sheets','btn-clear-last-import','btn-clear-session','btn-import-first-tab','btn-scan-demo','btn-manual-scan','btn-export-new'].forEach(id=>{
+    const el=document.querySelector('#'+id);if(el)row.appendChild(el);
+  });
+})();
+
 </script>
 </body>
 </html>
