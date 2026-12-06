@@ -107,6 +107,9 @@ table.tbl{border-collapse:collapse;width:100%;min-width:780px;font-size:.92rem}
 .alerts{display:grid;gap:.4rem}
 .alert{border-radius:.7rem;padding:.55rem .85rem;font-weight:700;font-size:.9rem;display:flex;gap:.5rem;align-items:flex-start}
 .alert.ok{background:var(--ok-bg);color:var(--ok)} .alert.warn{background:var(--warn-bg);color:var(--warn)} .alert.bad{background:var(--danger-bg);color:var(--danger)} .alert.info{background:var(--info-bg);color:var(--info)}
+.alert-x{background:none;border:none;color:inherit;font-size:1.15rem;font-weight:900;cursor:pointer;padding:0 .3rem;min-height:0;line-height:1;flex:none}
+#dig-map-overlay{position:fixed;inset:0;background:rgba(5,25,20,.55);z-index:120;display:grid;place-items:center;padding:1rem}
+.map-row{display:grid;grid-template-columns:1fr 230px;gap:.4rem;align-items:center;border:1px solid var(--line);border-radius:.7rem;padding:.5rem;margin-top:.5rem}
 /* ===== Steps ===== */
 .steps{display:grid;gap:.8rem}
 .step{border:1.5px solid var(--line);border-radius:.95rem;padding:1rem 1.1rem;background:var(--surface);box-shadow:var(--shadow)}
@@ -287,6 +290,7 @@ footer.app .credit{font-weight:800;color:var(--text)}
         <input type="file" id="file-xlsx" accept=".xlsx,.xls" class="hidden">
         <button class="btn soft" id="btn-clear-session" type="button">إفراغ ذاكرة الجلسة</button>
         <button class="btn soft" id="btn-import-first-tab" type="button">إدراج كل التلاميذ حسب التبويب الأول</button>
+        <button class="btn soft" id="btn-dig-mapping" type="button">ربط الأعمدة</button>
         <span class="small muted" id="xlsx-status">لا توجد وثيقة في ذاكرة الجلسة — تُعرض بيانات وهمية موسومة «(مثال)» للتجربة.</span>
       </div>
       <div id="sheet-list" class="mt"></div>
@@ -358,6 +362,7 @@ footer.app .credit{font-weight:800;color:var(--text)}
         <button class="btn soft sm" id="btn-add-pupil" type="button">إضافة تلميذ يدويًا</button>
         <button class="btn soft sm" id="btn-clear-demo" type="button">مسح بيانات المثال</button>
         <button class="btn danger sm" id="btn-clear-table" type="button">تفريغ الجدول</button>
+        <button class="btn soft sm" id="btn-clear-last-import" type="button" disabled>تفريغ آخر استيراد</button>
       </div>
     </div>
     <p class="lead">أعمدة هذا الجدول هي أعمدة ملف حجز النقاط نفسها لكل مادة — تتغير بتغير التخصص والمادة والمستوى: فالعربية بالكتابة والإملاء للثانية وبالإنتاج الكتابي للثالثة والرابعة والخامسة، والتشكيلية والموسيقية بعلامة التقويم المستمر بدل علامة الاختبار، والبدنية بمعدل التقويم المستمر. معدل المادة والمعدل العام يُحسبان من هذه الأعمدة ويظهران في الكشوف وتحليل النتائج. العلامة من 0 إلى 10 بخطوة 0.25 فقط — مثل 8.25 و9.5؛ تُرفض 8.3 وأي قيمة فوق 10 (لا قصّ صامت). الإدخال الصوتي يعمل في متصفح Chrome ويحتاج اتصالًا بالإنترنت — يُرسل الصوت إلى خدمة التعرف في Google عبر المتصفح، ولا يُحفظ أي تسجيل في المنصة.</p>
@@ -553,6 +558,18 @@ footer.app .credit{font-weight:800;color:var(--text)}
     </div>
   </div>
 </div>
+<div id="dig-map-overlay" class="hidden">
+  <div class="appr-editor-box">
+    <h3 style="margin:.2rem 0">ربط أعمدة الوثيقة بمكوّنات المنصة</h3>
+    <p class="small muted">هذه الأعمدة لم تُطابَق آليًا من تسمياتها. اربط كل عمود بمكوّنه الصحيح — يُحفظ الربط للمادة والسنة ويُستعمل في الاستيرادات القادمة، ويمكنك تعديله في أي وقت من زر «ربط الأعمدة». العلامة من 0 إلى 10 بخطوة 0.25 فقط — مثل 8.25 و9.5؛ تُرفض 8.3 وأي قيمة فوق 10.</p>
+    <div id="dig-map-rows"></div>
+    <div id="dig-map-err" class="mt"></div>
+    <div class="row mt" style="flex-wrap:wrap">
+      <button class="btn" id="map-save" type="button">حفظ الربط ومتابعة</button>
+      <button class="btn soft" id="map-cancel" type="button">إلغاء</button>
+    </div>
+  </div>
+</div>
 <div id="appr-editor-overlay" class="hidden">
   <div class="appr-editor-box">
     <h3 style="margin:.2rem 0">محرر نطاقات التقدير</h3>
@@ -678,6 +695,290 @@ function validMark(v){if(v==null||v==='')return {state:'empty'};const n=parseFlo
   if(n<0||n>10)return {state:'bad',msg:'خارج المجال 0–10'};
   if(Math.abs(n*4-Math.round(n*4))>1e-9)return {state:'bad',msg:'الخطوة 0.25 فقط (مثال: 8.25)'};
   return {state:'ok',value:Math.round(n*4)/4};}
+/* ================= v1.4 — وحدة رقمنة v5 حرفيًا (من المنصة الجزائرية الذكية v5.0) =================
+   الدوال منقولة حرفيًا من v5: التطبيع، تصنيف الأعمدة، التحقق، الترحيل.
+   التكييف الوحيد موضَّح بتعليق «تكييف»: نموذج رقمنة النقاط يخزّن المكوّنات بمفاتيحها
+   القانونية (التسميات العربية) لا بمفاتيح خانات v5، فالمحوِّل digSlotToLabel يترجم
+   خانة v5 إلى تسميتها القانونية في هذا النموذج، وصف مفاتيح R7 (00–09) احتياط للتصنيف. */
+function normalizeDigits(v){
+  if(v===null||v===undefined) return '';
+  return String(v).replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/٬/g,'').trim();
+}
+const DIG_SUBJECTS = ['اللغة العربية','الرياضيات','اللغة الفرنسية','اللغة الإنجليزية','التربية الإسلامية','التربية العلمية والتكنولوجية','التربية المدنية','التاريخ','التاريخ والجغرافيا','التربية التشكيلية','التربية الموسيقية','التربية البدنية والصحية'];
+const DIG_SLOT_DEFS = [
+  { key:'contAvg', label:'معدل التقويم المستمر', computed:true, match:['تقويم مستمر','معدل التقويم'] },
+  { key:'subjAvg', label:'معدل المادة', computed:true, match:['معدل المادة','معدل الماده'] },
+  { key:'exam', label:'الاختبار', match:['اختبار','امتحان'] },
+  { key:'oral', label:'التعبير والتواصل الشفهي', match:['تعبير وتواصل','ت وت','تعبير','تواصل','شفهي','شفوي'] },
+  { key:'reading', label:'القراءة والمحفوظات', match:['قراءة ومحفوظات','ق مح','ق ومح','قراءة','محفوظات'] },
+  { key:'writing', label:'الإنتاج الكتابي', match:['انتاج','كتابي','كتابة','إملاء'] },
+  { key:'numbers', label:'الأعداد والحساب', match:['اعداد','حساب'] },
+  { key:'measure', label:'المقادير والقياس', match:['مقادير','قياس'] },
+  { key:'data', label:'تنظيم المعطيات', match:['معطيات'] },
+  { key:'geometry', label:'الفضاء والهندسة', match:['فضاء','هندسة'] },
+  { key:'appr', label:'التقدير / الملاحظة', match:['تقدير','ملاحظة','ملاحظات'] },
+  { key:'mark', label:'العلامة', match:['علامة','نقطة'] }
+];
+function digSlotDef(key){ return DIG_SLOT_DEFS.find(d=> d.key===key) || null; }
+const DIG_TOKEN_DICT = { 'ق':'reading', 'مح':'reading', 'ت':'oral' };
+const DIG_PAPER_SYNONYMS = {
+  'تعبير وتواصل':'oral', 'ت وت':'oral', 'تعبير و تواصل':'oral',
+  'ق مح':'reading', 'ق ومح':'reading', 'ق':'reading', 'مح':'reading',
+  'قراءة ومحفوظات':'reading', 'قراءه ومحفوظات':'reading', 'ق+مح':'reading', 'ق +مح':'reading', 'الكتابة والاملاء':'writing', 'كتابه واملاء':'writing', 'انتاج':'writing',
+  'انتاج كتابي':'writing', 'إنتاج كتابي':'writing',
+  'اعداد وحساب':'numbers', 'أعداد وحساب':'numbers',
+  'مقادير وقياس':'measure', 'تنظيم معطيات':'data', 'فضاء وهندسة':'geometry',
+  'اختبار':'exam', 'امتحان':'exam', 'تقويم مستمر':'contAvg', 'معدل المادة':'subjAvg',
+  'العلامة':'mark', 'النقطة':'mark', 'علامة':'mark', 'نقطة':'mark'
+};
+function digNormLabel(s){
+  return String(s||'')
+    .replace(/[ً-ْـ]/g,'')
+    .replace(/[\u064B-\u065F\u0670]/g,'')
+    .replace(/\u0640/g,'')
+    .replace(/[إأآ]/g,'ا')
+    .replace(/ى/g,'ي')
+    .replace(/\s*\/\s*10\s*$/,'')
+    .replace(/\s*\(\s*10\s*\)\s*$/,'')
+    .replace(/[:：]\s*$/,'')
+    .replace(/\s+/g,' ')
+    .trim();
+}
+function digCellText(v){
+  if(v===null||v===undefined) return '';
+  if(v instanceof Date) return isNaN(v) ? '' : v.toISOString().slice(0,10);
+  return String(v).trim();
+}
+function digNormId(v){
+  return normalizeDigits(String(v===null||v===undefined ? '' : v)).replace(/[^0-9A-Za-z]/g,'').toUpperCase();
+}
+function digIsSidLabel(n){
+  if(!n) return false;
+  if(n.includes('تعريف')) return true;
+  if(n.includes('رقم') && (n.includes('مدرسي') || n.includes('تلميذ') || n.includes('هوية') || n.includes('وطني') || n.includes('معرف'))) return true;
+  return false;
+}
+function digPaperSlot(label){
+  const n = digNormLabel(label);
+  if(DIG_PAPER_SYNONYMS[n]) return DIG_PAPER_SYNONYMS[n];
+  if(n.includes('+')){
+    const toks = n.split('+').map(s=> s.trim()).filter(Boolean);
+    if(toks.length > 1 && toks.every(tk=> DIG_TOKEN_DICT[tk])){
+      const slots = toks.map(tk=> DIG_TOKEN_DICT[tk]);
+      if(slots.every(s=> s === slots[0])) return slots[0];
+      if(slots.includes('reading')) return 'reading';
+    }
+  }
+  return null;
+}
+function digAutoSlot(label, mapKey){
+  const n = digNormLabel(label);
+  const saved = (state.digMaps||{})[mapKey];
+  if(saved && saved[n]) return saved[n];
+  const syn = digPaperSlot(label);
+  if(syn) return syn;
+  if(n === 'المعدل') return 'subjAvg';
+  for(const def of DIG_SLOT_DEFS){ if(def.match.some(m=> n.includes(digNormLabel(m)))) return def.key; }
+  const subjName = String(mapKey||'').split('|')[0];
+  if(n && (n === digNormLabel(subjName) || DIG_SUBJECTS.some(s=> digNormLabel(s) === n))) return 'mark';
+  return null;
+}
+function digCanonSubjectName(raw){
+  const n = digNormLabel(raw);
+  if(!n) return '';
+  const exact = DIG_SUBJECTS.find(s=> digNormLabel(s) === n);
+  if(exact) return exact;
+  if(typeof state !== 'undefined' && Array.isArray(state.subjectsLib)){ const le = state.subjectsLib.find(s=> digNormLabel(s.name) === n); if(le) return le.name; }
+  const kw = [
+    ['علمية','التربية العلمية والتكنولوجية'], ['تكنولوجية','التربية العلمية والتكنولوجية'], ['تكنولوجيا','التربية العلمية والتكنولوجية'],
+    ['اسلامية','التربية الإسلامية'],
+    ['مدنية','التربية المدنية'],
+    ['تشكيلية','التربية التشكيلية'], ['تشكيلي','التربية التشكيلية'],
+    ['موسيقية','التربية الموسيقية'], ['موسيقي','التربية الموسيقية'],
+    ['بدنية','التربية البدنية والصحية'], ['رياضية','التربية البدنية والصحية'],
+    ['جغرافيا','التاريخ والجغرافيا'], ['تاريخ','التاريخ والجغرافيا'],
+    ['عربية','اللغة العربية'], ['عربي','اللغة العربية'],
+    ['فرنسية','اللغة الفرنسية'], ['فرنسي','اللغة الفرنسية'],
+    ['انجليزية','اللغة الإنجليزية'], ['انجليزي','اللغة الإنجليزية'],
+    ['رياضيات','الرياضيات']
+  ];
+  for(const pair of kw){ if(n.includes(pair[0])) return pair[1]; }
+  const inc = DIG_SUBJECTS.find(s=> digNormLabel(s).includes(n) || n.includes(digNormLabel(s)));
+  return inc || String(raw||'').trim().slice(0, 40);
+}
+function digLevelYear(level){
+  const n = normalizeDigits(digNormLabel(level));
+  if(n.includes('اولي')) return 1;
+  if(n.includes('ثانية')) return 2;
+  if(n.includes('ثالثة')) return 3;
+  if(n.includes('رابعة')) return 4;
+  if(n.includes('خامسة')) return 5;
+  const m = n.match(/[1-5]/);
+  return m ? +m[0] : 0;
+}
+function digSchemaComps(subject, level){
+  const s = digNormLabel(subject);
+  const yr = digLevelYear(level);
+  const L = k => (digSlotDef(k)||{}).label || k;
+  if(/بدنية|تشكيلية|موسيقية/.test(s)) return [{ key:'mark', label:'معدل التقويم المستمر' }];
+  if(/عربي|انجليز|إنجليز|فرنسي/.test(s)){
+    const wLabel = (/عربي/.test(s) && (yr===1 || yr===2)) ? 'الكتابة والإملاء' : 'الإنتاج الكتابي';
+    return [ {key:'oral',label:L('oral')}, {key:'reading',label:L('reading')}, {key:'writing',label:wLabel}, {key:'exam',label:'الاختبار'} ];
+  }
+  if(/رياضي/.test(s)) return [ {key:'numbers',label:L('numbers')}, {key:'measure',label:L('measure')}, {key:'data',label:L('data')}, {key:'geometry',label:L('geometry')}, {key:'exam',label:'الاختبار'} ];
+  if(/اسلامية|علمية|مدنية|تاريخ/.test(s)) return [ {key:'exam',label:'الاختبار'} ];
+  return [ {key:'mark', label:'العلامة'} ];
+}
+function digValidateMark(v){
+  if(v===null||v===undefined||String(v).trim()==='') return { state:'empty' };
+  const s = normalizeDigits(v).replace(/,/g,'.');
+  if(!/^-?\d+(\.\d+)?$/.test(s)) return { state:'invalid', raw: v };
+  const n = parseFloat(s);
+  if(isNaN(n)) return { state:'invalid', raw: v };
+  if(n < 0 || n > 10) return { state:'range', raw: v, value: n };
+  if(Math.abs(n * 4 - Math.round(n * 4)) > 1e-9) return { state:'step', raw: v, value: n };
+  return { state:'ok', value: n };
+}
+const DIG_MARK_RULE = 'العلامة من 0 إلى 10 بخطوة 0.25 فقط — مثل 8.25 و9.5؛ تُرفض 8.3 وأي قيمة فوق 10.';
+function digMapKey(subject, level){ return String(subject||'') + '|' + String(level||''); }
+/* رموز صف المفاتيح R7 في الملف الرسمي (00–09 + obs) — احتياط للتصنيف بالتسمية،
+   ينقذ الأعمدة التي بقيت بلا خانة (مثل عنوان تالف أو صياغة غير معروفة). */
+const DIG_KEY_CODES = {'00':'contAvg','01':'oral','02':'reading','03':'writing','04':'writing','05':'numbers','06':'measure','07':'data','08':'geometry','09':'exam','obs':'appr'};
+function digKeyRowCodes(rows,hdrIdx){
+  for(let ri=hdrIdx-1;ri>=Math.max(0,hdrIdx-2);ri--){
+    const row=rows[ri]||[];let hits=0;const tmp={};
+    row.forEach((c,ci)=>{const k=String(c==null?'':c).trim().toLowerCase();if(DIG_KEY_CODES[k]){tmp[ci]=k;hits++;}});
+    if(hits>=2)return tmp;
+  }
+  return {};
+}
+/* تكييف: ترجمة خانة v5 إلى تسميتها القانونية في نموذج رقمنة النقاط (مفاتيح المكوّنات تسميات). */
+function digSlotToLabel(slot,subKey,year){
+  if(slot==='oral')return 'التعبير والتواصل الشفوي';
+  if(slot==='reading')return 'القراءة والمحفوظات';
+  if(slot==='writing'){const cs=subComps(subKey||'ar',year||4);const w=cs.find(c=>c==='الكتابة والإملاء'||c==='الإنتاج الكتابي');return w||'الإنتاج الكتابي';}
+  if(slot==='numbers')return 'الأعداد والحساب';
+  if(slot==='measure')return 'المقادير والقياس';
+  if(slot==='data')return 'تنظيم المعطيات';
+  if(slot==='geometry')return 'الفضاء والهندسة';
+  return null;
+}
+/* تكييف: تصنيف أعمدة ورقة واحدة من تسمياتها (v5: digClassifyCols) مع إرجاع شكل colMap
+   نفسه في رقمنة النقاط + unmatched (أعمدة بلا خانة) + slots (الخانة لكل عمود) + dupNotes. */
+function colMap(rows,hdrIdx,subKey,year){
+  const subName=subKey?(((SUBJECTS[year]||[]).find(s=>s.k===subKey)||{}).n||subKey):'';
+  const mapKey=digMapKey(subName, YEAR_NAMES[year]||('السنة '+year));
+  const keys=digKeyRowCodes(rows,hdrIdx);
+  const out={sid:-1,surname:-1,name:-1,dob:-1,pob:-1,num:-1,cont:-1,contSingle:-1,exam:-1,avg:-1,appr:-1,note:-1,comps:{},slots:{},unmatched:[],dupNotes:[]};
+  const seenSlot={};
+  const markCol=(ci,label,n,slot)=>{
+    if(!slot){out.unmatched.push({ci,label});return;}
+    if(slot==='__ignore')return;
+    if(slot==='contAvg'){if(out.cont<0)out.cont=ci;out.slots[ci]=slot;return;}
+    if(slot==='subjAvg'){if(out.avg<0)out.avg=ci;out.slots[ci]=slot;return;}
+    if(slot==='exam'){if(out.exam<0)out.exam=ci;out.slots[ci]=slot;return;}
+    if(slot==='mark'){if(out.contSingle<0)out.contSingle=ci;out.slots[ci]=slot;return;}
+    if(slot==='appr'){if(n.includes('تقدير')){if(out.appr<0)out.appr=ci;}else{if(out.note<0)out.note=ci;}out.slots[ci]=slot;return;}
+    let lab=null;
+    if(slot.indexOf('c:')===0)lab=String(label||'').trim();
+    else lab=digSlotToLabel(slot,subKey,year);
+    if(!lab){out.unmatched.push({ci,label});return;}
+    if(seenSlot[slot]){out.dupNotes.push('عمودا «'+seenSlot[slot]+'» و«'+label+'» رُبطا بخانة واحدة ('+lab+') — اعتُمد الأول، وصحّح من «ربط الأعمدة» إن لزم.');return;}
+    seenSlot[slot]=label;out.comps[lab]=ci;out.slots[ci]=slot;
+  };
+  (rows[hdrIdx]||[]).forEach((c,ci)=>{
+    const raw=digCellText(c);if(!raw)return;
+    const n=digNormLabel(raw);
+    if(n==='اللقب'||n.endsWith(' اللقب')||n.includes('اللقب')){out.surname=ci;return;}
+    if(n.includes('الاسم')){out.name=ci;return;}
+    if(digIsSidLabel(n)){out.sid=ci;return;}
+    if(n.includes('الميلاد')||n.includes('الازدياد')){out.dob=ci;return;}
+    if(n.includes('مكان الميلاد')){out.pob=ci;return;}
+    if(n==='الرقم'||n==='رقم'||n.includes('رقم التسجيل')){out.num=ci;return;}
+    let slot=digAutoSlot(raw,mapKey);
+    if(!slot&&keys[ci])slot=DIG_KEY_CODES[keys[ci]]||null;
+    markCol(ci,raw,n,slot);
+  });
+  if(out.sid<0){
+    const used=new Set([out.surname,out.name,out.num,out.dob].filter(x=>x>=0));
+    let width=0;
+    for(let r=0;r<Math.min(rows.length,hdrIdx+2);r++)width=Math.max(width,(rows[r]||[]).length);
+    let best=-1,bestScore=0;
+    for(let ci=0;ci<width;ci++){
+      if(used.has(ci))continue;
+      let longN=0,total=0;
+      for(let r=hdrIdx+1;r<Math.min(rows.length,hdrIdx+41);r++){
+        const t=digCellText((rows[r]||[])[ci]);
+        if(!t)continue;
+        total++;
+        const digits=normalizeDigits(t).replace(/[^0-9]/g,'');
+        if(digits.length>=10&&digits.length<=16)longN++;
+      }
+      if(total>=3&&longN>=3&&longN/total>=0.6&&longN>bestScore){best=ci;bestScore=longN;}
+    }
+    if(best>=0){out.sid=best;delete out.comps[Object.keys(out.comps).find(k=>out.comps[k]===best)];}
+  }
+  return out;
+}
+/* ================= ربط الأعمدة يدويًا (تكييف v5: openDigMapping — بنافذة المنصة لا openModal) ================= */
+let digMapCtx=null;
+function openDigMapping(cols,mapKey,onSave,onCancel){
+  digMapCtx={cols,mapKey,onSave,onCancel};
+  const opts=DIG_SLOT_DEFS.map(d=>'<option value="'+d.key+'">'+esc(d.label)+'</option>').join('')
+    +'<option value="__custom">مكوّن جديد باسم هذا العمود</option><option value="__ignore">تجاهل هذا العمود</option>';
+  $('#dig-map-rows').innerHTML=cols.map((mc,i)=>'<div class="map-row"><span class="font-bold">'+esc(mc.label)+'</span><select class="inp" data-map-i="'+i+'">'+opts+'</select></div>').join('');
+  $('#dig-map-err').innerHTML='';
+  $$('#dig-map-rows select').forEach((sel,i)=>{sel.value=cols[i].slot||'__custom';});
+  $('#dig-map-overlay').classList.remove('hidden');
+}
+function digMappingPromise(cols,mapKey){
+  return new Promise(resolve=>{openDigMapping(cols,mapKey,()=>resolve(true),()=>resolve(false));});
+}
+function digMapSave(){
+  const ctx=digMapCtx;if(!ctx)return;
+  const chosen=$$('#dig-map-rows select').map(sel=>sel.value);
+  const seen={};
+  for(let i=0;i<chosen.length;i++){
+    const v=chosen[i];
+    if(v!=='__custom'&&v!=='__ignore'){
+      if(seen[v]){$('#dig-map-err').innerHTML='<div class="alert bad">الخانة «'+esc((digSlotDef(v)||{}).label||v)+'» رُبطت بعمودين — صحّح الربط قبل الحفظ.</div>';return;}
+      seen[v]=true;
+    }
+  }
+  if(!state.digMaps)state.digMaps={};
+  if(!state.digMaps[ctx.mapKey])state.digMaps[ctx.mapKey]={};
+  ctx.cols.forEach((mc,i)=>{
+    const v=chosen[i];
+    mc.slot=v==='__custom'?('c:'+digNormLabel(mc.label)):v;
+    state.digMaps[ctx.mapKey][digNormLabel(mc.label)]=mc.slot;
+  });
+  save();$('#dig-map-overlay').classList.add('hidden');
+  const cb=ctx.onSave;digMapCtx=null;if(cb)cb();
+}
+function digMapCancel(){
+  const ctx=digMapCtx;$('#dig-map-overlay').classList.add('hidden');digMapCtx=null;
+  if(ctx&&ctx.onCancel)ctx.onCancel();
+}
+/* ================= تفريغ آخر استيراد (v1.4) ================= */
+function noteLastImport(rec){state.lastImport=rec;save();const b=$('#btn-clear-last-import');if(b)b.disabled=false;}
+async function undoLastImport(){
+  const li=state.lastImport;if(!li){toast('لا يوجد استيراد أخير لتفريغه');return;}
+  if(!await askConfirm('تفريغ آخر استيراد («'+li.sheet+'»)؟ سيُزال ما أضافه هذا الاستيراد فقط — التلاميذ الجدد والعلامات الواردة منه — ويبقى ما قبله كما هو.'))return;
+  let removed=0,restored=0;
+  (li.added||[]).forEach(id=>{const i=state.pupils.findIndex(p=>p.id===id);if(i>=0){state.pupils.splice(i,1);removed++;}});
+  (li.updated||[]).forEach(u=>{const p=state.pupils.find(x=>x.id===u.id);if(!p||!u.sub)return;
+    if(u.had)p.marks[u.sub]=u.prev;else if(p.marks)delete p.marks[u.sub];
+    if(u.appr!==undefined){if(u.appr)p.appr=u.appr;else delete p.appr;}
+    if(u.note!==undefined){if(u.note)p.note=u.note;else delete p.note;}
+    p.apprLocked=!!u.apprLocked;p.noteLocked=!!u.noteLocked;
+    if(u.order!==undefined)p.order=u.order;
+    if(u.sheet!==undefined)p.sheet=u.sheet;
+    restored++;});
+  state.lastImport=null;save();renderDigTable();renderDash();
+  toast('فُرّغ آخر استيراد: أُزيل '+removed+' تلميذًا جديدًا وأُعيدت علامات '+restored+' تلميذًا — ما قبله بقي كما هو.');
+  logAct('تفريغ آخر استيراد ('+li.sheet+')');
+}
+function bindAlertClose(){$$('#dig-alerts .alert-x').forEach(b=>{if(b._bound)return;b._bound=1;b.addEventListener('click',()=>{const d=b.parentElement;if(d)d.remove();});});}
 function normalizeYear(s){const m=String(s||'').match(/(19|20)\d{2}/g);if(!m)return '2026/2027';const y=parseInt(m[0],10);return y+'/'+(y+1);}
 
 /* ================= الحالة والتخزين ================= */
@@ -809,10 +1110,17 @@ function renderDigTable(){const sub=(SUBJECTS[+$('#dig-year').value]||[]).find(s
  tb.innerHTML=rows.map((p,i)=>{const m=(p.marks&&p.marks[sub.k])||{comp:{},cont:'',exam:''};
   const avg=subjAvg(m,sub,year);
   const cls=v=>v.state==='bad'?'bad':v.state==='empty'?'warn':'ok';
-  const vc=validMark(m.cont),ve=validMark(m.exam);
-  const status=vc.state==='bad'||ve.state==='bad'?'<span class="badge b-bad">مرفوض</span>':((vc.state==='empty'&&ve.state==='empty')?'<span class="badge b-warn">فارغ</span>':'<span class="badge b-ok">صالح</span>');
-  if(vc.state==='bad'||ve.state==='bad'){bad++;alerts.push({k:'bad',t:'«'+p.surname+' '+p.name+'» — '+sub.n+': '+(vc.state==='bad'?('التقويم '+vc.msg):'')+(ve.state==='bad'?(' الاختبار '+ve.msg):'')+' — رُفضت القيمة ولم تُقصّ.'});}
-  else if(vc.state==='empty'||ve.state==='empty'){warn++;if(sub.t==='both')alerts.push({k:'warn',t:'«'+p.surname+' '+p.name+'» — '+sub.n+': علامة ناقصة (تقويم أو اختبار).'});}
+  /* v1.4 — تُفحص العلامات المدخَلة فقط (مكوّن / اختبار / تقويم مدخَل)؛ المتوسط المحسوب
+     m.cont (مثل 8.33 من 9+8+8) رقم عادي لا يُحاكَم بقاعدة 0.25 أبدًا (v5: digValidateMark عند الإدخال فقط). */
+  const ve=validMark(m.exam);
+  const compBad=[],compEmpty=[];
+  comps.forEach(cl=>{const v=m.comp&&m.comp[cl];if(v==null||v==='')compEmpty.push(cl);else{const c2=validMark(v);if(c2.state==='bad')compBad.push({cl,msg:c2.msg});}});
+  const vc=sub.t==='cont'?validMark(m.cont):{state:'ok'};
+  const isBad=compBad.length>0||ve.state==='bad'||vc.state==='bad';
+  const isEmpty=sub.t==='cont'?(vc.state==='empty'):sub.t==='exam'?(ve.state==='empty'):(compEmpty.length>0||ve.state==='empty');
+  const status=isBad?'<span class="badge b-bad">مرفوض</span>':(isEmpty?'<span class="badge b-warn">فارغ</span>':'<span class="badge b-ok">صالح</span>');
+  if(isBad){bad++;alerts.push({k:'bad',t:'«'+p.surname+' '+p.name+'» — '+sub.n+': '+compBad.map(b=>'«'+b.cl+'» '+b.msg).join('؛ ')+(compBad.length&&(ve.state==='bad'||vc.state==='bad')?'؛ ':'')+(ve.state==='bad'?('الاختبار '+ve.msg):'')+(vc.state==='bad'?('التقويم '+vc.msg):'')+' — رُفضت القيمة ولم تُقصّ.'});}
+  else if(isEmpty){warn++;alerts.push({k:'warn',t:'«'+p.surname+' '+p.name+'» — '+sub.n+': علامة ناقصة ('+(sub.t==='cont'?'تقويم':sub.t==='exam'?'اختبار':'مكوّن أو اختبار')+').'});}
   else ok++;
   let cells='<td>'+(i+1)+'<br><button class="mini-del" data-del="'+p.id+'" type="button" title="حذف هذا التلميذ من الجدول">حذف</button></td>'
    +'<td><input class="cell idcell" data-p="'+p.id+'" data-f="sid" value="'+esc(p.sid)+'"></td>'
@@ -827,8 +1135,10 @@ function renderDigTable(){const sub=(SUBJECTS[+$('#dig-year').value]||[]).find(s
   return '<tr>'+cells+'</tr>';}).join('')
   ||'<tr><td colspan="'+head.length+'" class="muted">لا تلاميذ في هذا الفوج — أضف تلميذًا يدويًا أو استورد وثيقة.</td></tr>';
  $('#cnt-ok').textContent='صالح: '+ok;$('#cnt-warn').textContent='ناقص: '+warn;$('#cnt-bad').textContent='مرفوض: '+bad;$('#cnt-total').textContent='التلاميذ: '+rows.length;
- $('#dig-alerts').innerHTML=alerts.slice(0,12).map(a=>'<div class="alert '+a.k+'">'+esc(a.t)+'</div>').join('')
+ $('#dig-alerts').innerHTML=alerts.slice(0,12).map(a=>'<div class="alert '+a.k+'"><button class="alert-x" type="button" title="إغلاق هذه الرسالة" aria-label="إغلاق">×</button><span>'+esc(a.t)+'</span></div>').join('')
   ||'<div class="alert ok">كل العلامات المعروضة صالحة ومطابقة للقاعدة 0–10 بخطوة 0.25.</div>';
+ bindAlertClose();
+ const clb=$('#btn-clear-last-import');if(clb)clb.disabled=!state.lastImport;
  tb.querySelectorAll('input[data-p]').forEach(inp=>inp.addEventListener('change',()=>{
   const p=state.pupils.find(x=>x.id===inp.dataset.p);if(!p)return;const f=inp.dataset.f;
   if(inp.dataset.comp){const cl=inp.dataset.comp;const key=inp.dataset.s;
@@ -837,7 +1147,7 @@ function renderDigTable(){const sub=(SUBJECTS[+$('#dig-year').value]||[]).find(s
    const v=normNum(inp.value);
    if(v===''){delete m.comp[cl];}
    else{const chk=validMark(v);if(chk.state==='bad'){toast('رُفضت القيمة: '+chk.msg);renderDigTable();return;}m.comp[cl]=chk.value;}
-   const ca=compAvg(m);m.cont=ca==null?'':ca;}
+   const ca=compAvg(m);m.cont=ca==null?'':ca; /* v1.4 — ذاكرة عرض للمتوسط المحسوب فقط؛ لا تُفحص بقاعدة 0.25 أبدًا */}
   else if(f==='cont'||f==='exam'){const v=normNum(inp.value);const chk=validMark(v);
    if(v!==''&&chk.state==='bad'){toast('رُفضت القيمة: '+chk.msg+' — أعد كتابتها');inp.classList.add('bad');inp.focus();return;}
    p.marks=p.marks||{};const key=inp.dataset.s||curSubject();p.marks[key]=p.marks[key]||{comp:{},cont:'',exam:''};
@@ -858,15 +1168,6 @@ function detectSheetMeta(ws){const rows=XLSX.utils.sheet_to_json(ws,{header:1,de
  let head='';for(let i=0;i<Math.min(6,rows.length);i++){const line=rows[i].join(' ');if(/السنة|الفوج|المادة|الرياضيات|العربية/.test(line)){head=line;break;}}
  const hdrIdx=rows.findIndex(r=>r.some(c=>/اللقب|الاسم|الرقم/.test(String(c))));
  return {head:head.slice(0,120),hdrIdx:hdrIdx<0?0:hdrIdx,rows};}
-function colMap(rows,hdrIdx){const hdr=rows[hdrIdx].map(c=>String(c));
- const find=(...keys)=>{for(let i=0;i<hdr.length;i++)if(keys.some(k=>hdr[i].includes(k)))return i;return -1;};
- const findComp=cl=>{for(let i=0;i<hdr.length;i++)if(hdr[i].includes(cl))return i;return -1;};
- const comps={};['التعبير والتواصل الشفوي','القراءة والمحفوظات','الكتابة والإملاء','الإنتاج الكتابي','الأعداد والحساب','المقادير والقياس','تنظيم المعطيات','الفضاء والهندسة'].forEach(cl=>{const i=findComp(cl);if(i>=0)comps[cl]=i;});
- /* «رقم التعريف» يُبحث عنه حرفيًا أولًا — عمود «الرقم» (ترتيب الصف) ليس رقم التعريف ولا يُطابَق به أبدًا */
- const sidExact=(()=>{for(let i=0;i<hdr.length;i++)if(hdr[i].includes('رقم التعريف')||hdr[i].includes('الرقم التعريفي')||hdr[i].includes('رقم التلميذ'))return i;return -1;})();
- const sid=sidExact>=0?sidExact:(()=>{for(let i=0;i<hdr.length;i++)if(hdr[i].includes('الرقم')&&hdr[i].trim()!=='الرقم')return i;return -1;})();
- return {sid,surname:find('اللقب'),name:find('الاسم'),dob:find('تاريخ الميلاد','الميلاد'),pob:find('مكان الميلاد'),
-  cont:find('التقويم','تقويم'),contSingle:find('معدل التقويم المستمر','التقويم المستمر'),exam:find('الاختبار','الامتحان'),avg:find('المعدل'),appr:find('التقدير'),note:find('الملاحظة','ملاحظات'),comps};}
 /* ورقة worksheet تُتجاهل تمامًا ولا يُعر لها انتباه */
 function isWorksheetName(n){return /worksheet/i.test(String(n||''));}
 $('#file-xlsx').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
@@ -880,13 +1181,25 @@ $('#file-xlsx').addEventListener('change',async e=>{const f=e.target.files[0];if
  }catch(err){toast('تعذّر قراءة الملف: '+err.message);}
  /* v1.3 — تصفير قيمة المدخل: بدونه لا يُطلق اختيار نفس الملف حدث change من جديد، فيبقى الجدول فارغًا بعد التفريغ */
  e.target.value='';});
-function importSheet(i){const s=sessionSheets[i];if(!s)return;
+async function importSheet(i){const s=sessionSheets[i];if(!s)return;
  if(isWorksheetName(s.name)){toast('ورقة «'+s.name+'» تُتجاهل — ورقة worksheet لا تُعالج');return;}
- const {rows,hdrIdx}=s.meta;const cm=colMap(rows,hdrIdx);
- const y=+$('#dig-year').value;let added=0,updated=0;
+ const {rows,hdrIdx}=s.meta;
+ const y=+$('#dig-year').value;
  const sub=detectSubject(rows[hdrIdx],s.name)||curSubject();
- /* الواجهة تتبع المادة المكتشفة آليًا: يُضبط التخصص والمادة على مادة الورقة المستوردة */
  if(sub){const spEl=$('#dig-spec');if(spEl)spEl.value=specForSubject(sub);fillSubjectSelect(sub);}
+ let cm=colMap(rows,hdrIdx,sub,y);
+ /* v1.4 — أعمدة لم تُطابَق آليًا: ربط يدوي قبل الإدخال (v5) — يُحفظ الربط للمادة+السنة */
+ if(cm.unmatched.length){
+  toast('الورقة «'+s.name+'»: أعمدة لم تُطابَق آليًا — اربطها قبل إدخالها، أو ألغِ لتخطّي هذه الورقة وحدها.');
+  const mapKey=digMapKey(((SUBJECTS[y]||[]).find(x=>x.k===sub)||{}).n||sub, YEAR_NAMES[y]||('السنة '+y));
+  const cont2=await digMappingPromise(cm.unmatched,mapKey);
+  if(!cont2)return;
+  cm=colMap(rows,hdrIdx,sub,y);
+ }
+ let added=0,updated=0;const rejected=[];
+ const newIds=new Set();const snap=new Map();
+ const markSnap=p=>{if(snap.has(p.id))return;
+  snap.set(p.id,{had:!!(p.marks&&p.marks[sub]),prev:(p.marks&&p.marks[sub])?JSON.parse(JSON.stringify(p.marks[sub])):null,appr:p.appr,note:p.note,apprLocked:!!p.apprLocked,noteLocked:!!p.noteLocked,order:p.order,sheet:p.sheet});};
  for(let r=hdrIdx+1;r<rows.length;r++){const row=rows[r];if(!row||row.every(c=>c===''||c==null))continue;
   const sid=cm.sid>=0?String(row[cm.sid]||'').trim():'';
   const surname=cm.surname>=0?String(row[cm.surname]||'').trim():'';
@@ -894,26 +1207,43 @@ function importSheet(i){const s=sessionSheets[i];if(!s)return;
   if(!sid&&!surname)continue;
   const dob=cm.dob>=0?String(row[cm.dob]||'').trim():'';
   let p=state.pupils.find(x=>sid&&x.sid===sid)||state.pupils.find(x=>x.surname===surname&&x.name===name&&x.dob===dob&&x.year===y);
-  if(!p){p={id:uid(),sid,surname,name,dob,pob:cm.pob>=0?String(row[cm.pob]||'').trim():'',year:y,group:$('#dig-group').value.trim()||'الفوج 1',term:+$('#dig-term').value,marks:{},order:r,sheet:s.name};state.pupils.push(p);added++;}
+  if(!p){p={id:uid(),sid,surname,name,dob,pob:cm.pob>=0?String(row[cm.pob]||'').trim():'',year:y,group:$('#dig-group').value.trim()||'الفوج 1',term:+$('#dig-term').value,marks:{},order:r,sheet:s.name};state.pupils.push(p);added++;newIds.add(p.id);}
   else if(p.order==null){p.order=r;p.sheet=s.name;}
   else updated++;
+  markSnap(p);
   p.marks=p.marks||{};p.marks[sub]=p.marks[sub]||{comp:{},cont:'',exam:''};
   const mm=p.marks[sub];mm.comp=mm.comp||{};
   const comps=subComps(sub,p.year);
-  comps.forEach(cl=>{const ci=cm.comps[cl];if(ci>=0&&row[ci]!=null&&row[ci]!==''){const v=parseFloat(normNum(row[ci]));if(!isNaN(v))mm.comp[cl]=v;}});
+  comps.forEach(cl=>{const ci=cm.comps[cl];if(ci>=0&&row[ci]!=null&&row[ci]!==''&&String(row[ci]).trim()!==''){
+   const chk=digValidateMark(row[ci]);
+   if(chk.state==='ok')mm.comp[cl]=chk.value;
+   else rejected.push({row:r+1,col:cl,value:String(row[ci]),state:chk.state});}});
   const ca=compAvg(mm);
-  if(ca!=null)mm.cont=ca;
-  else if(cm.contSingle>=0&&row[cm.contSingle]!=null&&row[cm.contSingle]!==''){const v=parseFloat(normNum(row[cm.contSingle]));if(!isNaN(v))mm.cont=v;}
-  else if(cm.cont>=0&&row[cm.cont]!=null&&row[cm.cont]!==''){const v=parseFloat(normNum(row[cm.cont]));if(!isNaN(v))mm.cont=v;}
-  if(cm.exam>=0&&row[cm.exam]!=null&&row[cm.exam]!==''){const v=parseFloat(normNum(row[cm.exam]));if(!isNaN(v))mm.exam=v;}
+  if(ca!=null)mm.cont=ca; /* ذاكرة عرض للمتوسط المحسوب فقط */
+  else if(cm.contSingle>=0&&row[cm.contSingle]!=null&&row[cm.contSingle]!==''){const chk=digValidateMark(row[cm.contSingle]);
+   if(chk.state==='ok')mm.cont=chk.value;else rejected.push({row:r+1,col:'معدل التقويم المستمر',value:String(row[cm.contSingle]),state:chk.state});}
+  else if(cm.cont>=0&&((SUBJECTS[y]||[]).find(x=>x.k===sub)||{}).t==='cont'&&row[cm.cont]!=null&&row[cm.cont]!==''){const chk=digValidateMark(row[cm.cont]);
+   if(chk.state==='ok')mm.cont=chk.value;else rejected.push({row:r+1,col:'معدل التقويم المستمر',value:String(row[cm.cont]),state:chk.state});}
+  /* عمود «معدل التقويم المستمر» في مواد المكوّنات قيمة محسوبة — لا تُرحَّل كمدخَلة (v5) */
+  if(cm.exam>=0&&row[cm.exam]!=null&&row[cm.exam]!==''){const chk=digValidateMark(row[cm.exam]);
+   if(chk.state==='ok')mm.exam=chk.value;else rejected.push({row:r+1,col:'علامة الاختبار',value:String(row[cm.exam]),state:chk.state});}
   if(!p.apprLocked)delete p.appr;if(!p.noteLocked)delete p.note;}
  save();renderDigTable();renderDash();
+ noteLastImport({sheet:s.name,sub,at:new Date().toISOString(),added:[...newIds],
+  updated:[...snap.entries()].filter(([id])=>!newIds.has(id)).map(([id,v])=>({id,sub,had:v.had,prev:v.prev,appr:v.appr,note:v.note,apprLocked:v.apprLocked,noteLocked:v.noteLocked,order:v.order,sheet:v.sheet})),rejected});
  if(!added&&!updated)toast('عولجت ورقة «'+s.name+'» لكن لم يُطابَق أي تلميذ — تحقق من السنة والفوج وأن الورقة تحوي صفوف تلاميذ بهوية (رقم تعريف أو لقب واسم).');
- else toast('عولجت ورقة «'+s.name+'» ('+((SUBJECTS[y].find(x=>x.k===sub)||{}).n||sub)+'): '+added+' تلميذ جديد، '+updated+' محدَّث');logAct('معالجة ورقة إكسيل: '+s.name+' ('+added+' جديد)');}
+ else toast('عولجت ورقة «'+s.name+'» ('+((SUBJECTS[y].find(x=>x.k===sub)||{}).n||sub)+'): '+added+' تلميذ جديد، '+updated+' محدَّث'+(rejected.length?' — '+rejected.length+' علامة مرفوضة (انظر الرسائل الحمراء)':''));
+ logAct('معالجة ورقة إكسيل: '+s.name+' ('+added+' جديد)');
+ if(rejected.length||(cm.dupNotes||[]).length){
+  const box=$('#dig-alerts');
+  if(box)box.innerHTML+=(cm.dupNotes||[]).map(n=>'<div class="alert warn"><button class="alert-x" type="button" title="إغلاق هذه الرسالة" aria-label="إغلاق">×</button><span>'+esc(n)+'</span></div>').join('')
+   +'<div class="alert bad"><button class="alert-x" type="button" title="إغلاق هذه الرسالة" aria-label="إغلاق">×</button><span>علامات مرفوضة في ورقة «'+esc(s.name)+'» ('+rejected.length+') — لم تُرحَّل: '+rejected.slice(0,10).map(x=>'صف '+x.row+' «'+esc(x.col)+'»: «'+esc(x.value)+'»').join('؛ ')+(rejected.length>10?'؛ …و'+(rejected.length-10)+' أخرى':'')+'</span></div>';
+  bindAlertClose();}
+}
 function importSheetIdentities(i){const s=sessionSheets[i];if(!s)return;
  if(isWorksheetName(s.name)){toast('ورقة «'+s.name+'» تُتجاهل — ورقة worksheet لا تُعالج');return;}
- const {rows,hdrIdx}=s.meta;const cm=colMap(rows,hdrIdx);
- const y=+$('#dig-year').value;let added=0,kept=0;
+ const {rows,hdrIdx}=s.meta;const cm=colMap(rows,hdrIdx,'',+$('#dig-year').value);
+ const y=+$('#dig-year').value;let added=0,kept=0;const newIds=new Set();
  for(let r=hdrIdx+1;r<rows.length;r++){const row=rows[r];if(!row||row.every(c=>c===''||c==null))continue;
   const sid=cm.sid>=0?String(row[cm.sid]||'').trim():'';
   const surname=cm.surname>=0?String(row[cm.surname]||'').trim():'';
@@ -921,13 +1251,28 @@ function importSheetIdentities(i){const s=sessionSheets[i];if(!s)return;
   if(!sid&&!surname)continue;
   const dob=cm.dob>=0?String(row[cm.dob]||'').trim():'';
   let p=state.pupils.find(x=>sid&&x.sid===sid)||state.pupils.find(x=>x.surname===surname&&x.name===name&&x.dob===dob&&x.year===y);
-  if(!p){p={id:uid(),sid,surname,name,dob,pob:cm.pob>=0?String(row[cm.pob]||'').trim():'',year:y,group:$('#dig-group').value.trim()||'الفوج 1',term:+$('#dig-term').value,marks:{},order:r,sheet:s.name};state.pupils.push(p);added++;}
+  if(!p){p={id:uid(),sid,surname,name,dob,pob:cm.pob>=0?String(row[cm.pob]||'').trim():'',year:y,group:$('#dig-group').value.trim()||'الفوج 1',term:+$('#dig-term').value,marks:{},order:r,sheet:s.name};state.pupils.push(p);added++;newIds.add(p.id);}
   else{kept++;if(p.order==null){p.order=r;p.sheet=s.name;}}}
  state.pupils.sort((a,b)=>(a.order==null?1e9:a.order)-(b.order==null?1e9:b.order));
+ noteLastImport({sheet:s.name,sub:'',at:new Date().toISOString(),added:[...newIds],updated:[],rejected:[]});
  save();renderDigTable();renderDash();
  toast('أُدرج '+added+' تلميذًا من التبويب الأول «'+s.name+'» مرتبين كما في الورقة'+(kept?' — '+kept+' موجودون مسبقًا':''));
  logAct('إدراج تلاميذ التبويب الأول: '+s.name+' ('+added+' جديد)');}
 $('#btn-import-first-tab').addEventListener('click',()=>{if(!sessionSheets.length){toast('استورد وثيقة إكسيل أولًا — التبويبات تظهر بعد الاستيراد');return;}importSheetIdentities(0);});
+$('#btn-clear-last-import').addEventListener('click',undoLastImport);
+$('#map-save').addEventListener('click',digMapSave);
+$('#map-cancel').addEventListener('click',digMapCancel);
+$('#btn-dig-mapping').addEventListener('click',async()=>{
+ if(!sessionSheets.length){toast('استورد وثيقة إكسيل أولًا — الربط يكون لأعمدة ورقة مستوردة');return;}
+ const s0=sessionSheets[0];const y0=+$('#dig-year').value;
+ const sub0=detectSubject(s0.meta.rows[s0.meta.hdrIdx],s0.name)||curSubject();
+ const cm0=colMap(s0.meta.rows,s0.meta.hdrIdx,sub0,y0);
+ const mapKey0=digMapKey(((SUBJECTS[y0]||[]).find(x=>x.k===sub0)||{}).n||sub0, YEAR_NAMES[y0]||('السنة '+y0));
+ const cols0=(s0.meta.rows[s0.meta.hdrIdx]||[]).map((c,ci)=>({ci,label:digCellText(c),slot:cm0.slots[ci]||null}))
+  .filter(x=>x.label&&[cm0.sid,cm0.surname,cm0.name,cm0.dob,cm0.pob,cm0.num].indexOf(x.ci)<0);
+ if(!cols0.length){toast('لا أعمدة علامات في هذه الورقة');return;}
+ const ok0=await digMappingPromise(cols0,mapKey0);
+ if(ok0)toast('حُفظ ربط الأعمدة — سيُستعمل في الاستيرادات القادمة لهذه المادة والسنة');});
 $('#btn-clear-session').addEventListener('click',()=>{sessionWb=null;sessionWbName='';sessionSheets=[];
  $('#sheet-list').innerHTML='';$('#xlsx-status').textContent='لا توجد وثيقة في ذاكرة الجلسة — تُعرض بيانات وهمية موسومة «(مثال)» للتجربة.';toast('أُفرغت ذاكرة الجلسة');});
 
@@ -965,21 +1310,29 @@ function showKeyAlert(){$('#scan-key-alert').innerHTML='<div class="alert bad"><
  $('#btn-goto-ai').addEventListener('click',()=>goto('ai'));}
 /* تطبيع الأسماء للمطابقة الذكية: تشكيل وتطويل وهمزات ومسافات */
 function normName(s){return String(s||'').replace(/\(مثال\)/g,'').replace(/[ً-ْـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();}
-function mapScanMarks(marks){marks=Array.isArray(marks)?marks:[];
+function mapScanMarks(marks,subKey,year){marks=Array.isArray(marks)?marks:[];
+ /* v1.4 — تسميات Gemini تُصنَّف عبر نفس digAutoSlot/digNormLabel، وتُخزَّن المكوّنات
+    بمفاتيح قانونية لا خام أبدًا؛ المتوسط المحسوب رقم عادي لا يُفحص بقاعدة 0.25. */
+ const yr=year||+$('#dig-year').value;
+ const sub=(SUBJECTS[yr]||[]).find(s=>s.k===subKey)||{t:'both',n:''};
+ const mapKey=digMapKey(sub.n||'', YEAR_NAMES[yr]||('السنة '+yr));
  const comp={},exams=[];let contSingle=null;
  marks.forEach(m=>{if(!m||m.value==null||m.value==='')return;
-  const v=validMark(m.value);if(v.state!=='ok')return;
+  const chk=digValidateMark(m.value);if(chk.state!=='ok')return;
   const lab=String(m.label||'');
-  if(/اختبار|امتحان|فرض/.test(lab)){exams.push(v.value);return;}
-  /* «معدل التقويم المستمر» عمود علامة حقيقية في التشكيلية والموسيقية والبدنية — لا يُستبعد */
-  if(/معدل التقويم|التقويم المستمر/.test(lab)){contSingle=v.value;return;}
-  /* «في مجموع» و«المجموع العام» و«معدل المادة» و«المعدل العام»: قيم محسوبة — لا تُرحَّل */
-  if(/مجموع|معدل/.test(lab))return;
-  comp[lab]=v.value;});
+  const slot=digAutoSlot(lab,mapKey);
+  if(slot==='exam'){exams.push(chk.value);return;}
+  if(slot==='contAvg'){if(sub.t==='cont')contSingle=chk.value;return;}
+  if(slot==='mark'){contSingle=chk.value;return;}
+  if(slot==='subjAvg'||slot==='appr')return;
+  if(!slot)return; /* بلا خانة: تُترك للمراجعة اليدوية — لا تُخزَّن بمفتاح خام */
+  const key=slot.indexOf('c:')===0?lab.trim():digSlotToLabel(slot,subKey,yr);
+  if(!key)return;
+  comp[key]=chk.value;});
  const compVals=Object.values(comp);
  let cont=null;
  if(compVals.length)cont=Math.round(compVals.reduce((a,b)=>a+b,0)/compVals.length*100)/100;
- else if(contSingle!=null)cont=contSingle; /* التشكيلية/الموسيقية/البدنية: العمود الوحيد هو معدل التقويم المستمر */
+ else if(contSingle!=null)cont=contSingle;
  const exam=exams.length?exams[exams.length-1]:null;
  return {comp,cont,exam,contParts:compVals,contSingle};}
 function findPupilFor(r,section){let pool=state.pupils;
@@ -992,9 +1345,10 @@ function findPupilFor(r,section){let pool=state.pupils;
   const partial=pool.find(x=>(ns&&normName(x.surname)===ns&&nn&&normName(x.name).indexOf(nn)===0)||(nn&&normName(x.name)===nn&&ns&&normName(x.surname).indexOf(ns)===0));
   if(partial)return {p:partial,conf:'مطابقة محتملة — تحقق من الاسم',level:'warn'};}
  return {p:null,conf:'غير مطابقة',level:'bad'};}
-function visionRowsToReview(rows,photo){(rows||[]).forEach(r=>{const mm=mapScanMarks(r.marks||[]);
-  if(mm.cont==null&&mm.exam==null&&!Object.keys(mm.comp||{}).length)return; /* صف بلا علامات صالحة */
+function visionRowsToReview(rows,photo){(rows||[]).forEach(r=>{
   const sub=photo.subject||detectSubject((r.marks||[]).map(m=>m.label),photo.section)||curSubject();
+  const mm=mapScanMarks(r.marks||[],sub,+$('#dig-year').value);
+  if(mm.cont==null&&mm.exam==null&&!Object.keys(mm.comp||{}).length)return; /* صف بلا علامات صالحة */
   const m=findPupilFor(r,photo.section);
   reviewRows.push({r,photo:photo.name,section:photo.section,sub,comp:mm.comp,cont:mm.cont,exam:mm.exam,contParts:mm.contParts,match:m,manualId:'',checked:m.p!=null});});
  renderReview();}
@@ -1059,7 +1413,7 @@ $('#btn-commit-review').addEventListener('click',()=>{const sel=reviewRows.filte
   dest.marks=dest.marks||{};dest.marks[sub.k]=dest.marks[sub.k]||{comp:{},cont:'',exam:''};
   const mm=dest.marks[sub.k];mm.comp=mm.comp||{};
   Object.keys(x.comp||{}).forEach(cl=>{mm.comp[cl]=x.comp[cl];});
-  if(x.cont!=null)mm.cont=x.cont;
+  if(x.cont!=null)mm.cont=x.cont; /* v1.4 — ذاكرة عرض للمتوسط المحسوب فقط */
   if(x.exam!=null)mm.exam=x.exam;
   if(!dest.apprLocked)delete dest.appr;if(!dest.noteLocked)delete dest.note;
   n++;});
@@ -1146,10 +1500,11 @@ $('#btn-export-surgical').addEventListener('click',()=>{
   let written=0,filledSkipped=0;const skipped=[];
   const apprOk=$('#chk-appr').checked&&$('#appr-confirm').checked;
   sessionWb.SheetNames.forEach(sn=>{if(isWorksheetName(sn))return;
-   const ws=sessionWb.Sheets[sn];const meta=detectSheetMeta(ws);const cm=colMap(meta.rows,meta.hdrIdx);
-   if(cm.exam<0&&cm.cont<0&&cm.contSingle<0&&cm.appr<0&&cm.note<0&&!Object.keys(cm.comps||{}).length)return;
+   const ws=sessionWb.Sheets[sn];const meta=detectSheetMeta(ws);
    const sub=detectSubject(meta.rows[meta.hdrIdx],sn)||curSubject();
    const y=+$('#dig-year').value;
+   const cm=colMap(meta.rows,meta.hdrIdx,sub,y);
+   if(cm.exam<0&&cm.cont<0&&cm.contSingle<0&&cm.appr<0&&cm.note<0&&!Object.keys(cm.comps||{}).length)return;
    const writeCell=(r,c,v)=>{if(v==null||v==='')return;
     const cur=meta.rows[r]&&meta.rows[r][c];
     if(!overwrite&&cur!=null&&String(cur).trim()!==''){filledSkipped++;return;}
@@ -1286,14 +1641,23 @@ function startVoice(onText,btn){if(!voiceDiagMsg()){renderVoiceDiag();return;}
 $('#btn-voice-row').addEventListener('click',e=>{const btn=e.currentTarget;btn.dataset.label='إملاء صف';
  startVoice(txt=>{const v=parseArabicMark(txt);if(v==null){toast('لم أفهم العلامة من: «'+txt+'»');return;}
   const chk=validMark(v);if(chk.state==='bad'){toast('رُفضت «'+txt+'»: '+chk.msg);return;}
-  const rows=visiblePupils();const p=rows.find(x=>{const m=x.marks&&x.marks[curSubject()];return !m||m.cont===''||m.exam==='';})||rows[rows.length-1];
+  const rows=visiblePupils();
+  const sub0=rows.length?(SUBJECTS[rows[0].year]||[]).find(s=>s.k===curSubject()):null;
+  const p=rows.find(x=>{const m=x.marks&&x.marks[curSubject()];
+   if(!m)return true;
+   if(sub0&&sub0.t==='both'){const cs=subComps(curSubject(),x.year);return cs.some(cl=>!m.comp||m.comp[cl]==null||m.comp[cl]==='')||m.exam===''||m.exam==null;}
+   if(sub0&&sub0.t==='cont')return m.cont===''||m.cont==null;
+   return m.exam===''||m.exam==null;})||rows[rows.length-1];
   if(!p){toast('لا تلاميذ في هذا الفوج');return;}
   p.marks=p.marks||{};p.marks[curSubject()]=p.marks[curSubject()]||{cont:'',exam:''};
   const sub=SUBJECTS[p.year].find(s=>s.k===curSubject());
   if(!sub){toast('اختر تخصصًا ومادة صالحين لهذا المستوى أولًا');return;}
-  if(sub.t==='cont')p.marks[curSubject()].cont=chk.value;
-  else if(p.marks[curSubject()].cont===''&&sub.t==='both')p.marks[curSubject()].cont=chk.value;
-  else p.marks[curSubject()].exam=chk.value;
+  const mm2=p.marks[curSubject()];mm2.comp=mm2.comp||{};
+  if(sub.t==='cont')mm2.cont=chk.value;
+  else if(sub.t==='both'){const cs=subComps(curSubject(),p.year);const empty=cs.find(cl=>mm2.comp[cl]==null||mm2.comp[cl]==='');
+   if(empty){mm2.comp[empty]=chk.value;const ca2=compAvg(mm2);mm2.cont=ca2==null?'':ca2;}
+   else mm2.exam=chk.value;}
+  else mm2.exam=chk.value;
   save();renderDigTable();toast('سُمع «'+txt+'» ← اعتُمد '+chk.value+' للتلميذ '+p.surname+' '+p.name);},btn);});
 $('#btn-voice-edit').addEventListener('click',e=>{const btn=e.currentTarget;btn.dataset.label='تعديل صوتي';
  startVoice(txt=>{const v=parseArabicMark(txt);
@@ -1310,7 +1674,7 @@ $('#btn-add-pupil').addEventListener('click',()=>{const p={id:uid(),sid:'',surna
 $('#btn-clear-demo').addEventListener('click',()=>{state.pupils=state.pupils.filter(p=>!p.demo);state.demo=false;save();renderDigTable();renderDash();toast('مُسحت بيانات المثال');});
 $('#btn-clear-table').addEventListener('click',async()=>{if(!await askConfirm('تفريغ كل تلاميذ هذا الفوج من الجدول؟'))return;
  const y=+$('#dig-year').value,g=$('#dig-group').value.trim();
- state.pupils=state.pupils.filter(p=>!(p.year===y&&p.group===g));save();renderDigTable();renderDash();
+ state.pupils=state.pupils.filter(p=>!(p.year===y&&p.group===g));state.lastImport=null;save();renderDigTable();renderDash();
  /* v1.3 — التفريغ لا يمس الوثيقة المستوردة: إن كانت في الذاكرة يمكن إعادة معالجتها من قائمة الأوراق أو إعادة استيراد نفس الملف */
  if(sessionSheets.length)toast('فُرّغ الجدول — الوثيقة «'+sessionWbName+'» ما زالت في الذاكرة: أعد معالجة الورقة من قائمة الأوراق أو استورد الملف من جديد.');
  else toast('فُرّغ الجدول — استورد ملف الإكسيل من جديد لملئه.');});
