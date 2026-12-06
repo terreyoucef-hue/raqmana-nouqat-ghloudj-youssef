@@ -152,6 +152,11 @@ footer.app .credit{font-weight:800;color:var(--text)}
 .kv b{font-weight:800}
 #confirm-overlay{position:fixed;inset:0;background:rgba(5,25,20,.55);z-index:120;display:grid;place-items:center;padding:1rem}
 .confirm-box{background:var(--surface);color:var(--text);border-radius:1rem;box-shadow:var(--shadow);max-width:420px;width:100%;padding:1.2rem;text-align:center}
+#appr-editor-overlay{position:fixed;inset:0;background:rgba(5,25,20,.55);z-index:120;display:grid;place-items:center;padding:1rem}
+.appr-editor-box{background:var(--surface);color:var(--text);border-radius:1rem;box-shadow:var(--shadow);max-width:780px;width:100%;max-height:88vh;overflow:auto;padding:1.1rem}
+.appr-row{display:grid;grid-template-columns:64px 64px 1fr;gap:.4rem;align-items:center;border:1px solid var(--line);border-radius:.7rem;padding:.5rem;margin-top:.5rem}
+.appr-row .notes{display:grid;gap:.3rem;grid-column:1/-1}
+.appr-row .band{font-size:.8rem;color:var(--muted);grid-column:1/-1}
 .diag-grid{display:grid;gap:.3rem;font-size:.88rem}
 @media (max-width:640px){
   .hd-titles h1{font-size:1.08rem}
@@ -329,9 +334,10 @@ footer.app .credit{font-weight:800;color:var(--text)}
 
   <div class="card" id="appr-card">
     <h2><svg class="ic" viewBox="0 0 24 24"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 7.7l5.4-.8Z"/></svg>التقديرات والملاحظات الآلية</h2>
-    <p class="lead">توليد تلقائي للتقدير والملاحظة لكل تلميذ من معدله — بنطاقات منصة الامتحانات والرقمنة: أقل من 4 «يحتاج إلى دعم» مع ملاحظة دعم، من 4 إلى أقل من 6 «مقبول»، من 6 إلى أقل من 9 «جيد»، من 9 إلى 10 «ممتاز» — نطاقات متصلة بلا فجوات، فكل معدل (حتى الكسري مثل 8.5) يحصل على تقديره وملاحظته من ملف ملاحظات نطاقه. عدّل أي تقدير أو ملاحظة في الجدول خلية خلية، أو طبّق على الكل دفعة واحدة، ثم أكّد — والتأكيد وحده يسمح بترحيلها في التصدير الجراحي إلى الملف المرفق. <b>التقديرات والملاحظات المولَّدة آليًا تتغير تلقائيًا بعد أي تحديث للعلامات</b>، ولا يثبتها إلا تعديلك اليدوي.</p>
+    <p class="lead">توليد تلقائي للتقدير والملاحظة لكل تلميذ من معدله — <span id="appr-ranges-summary"></span>فكل معدل (حتى الكسري مثل 8.5) يحصل على تقديره وملاحظته من ملف ملاحظات نطاقه. عدّل أي تقدير أو ملاحظة في الجدول خلية خلية، أو طبّق على الكل دفعة واحدة، ثم أكّد — والتأكيد وحده يسمح بترحيلها في التصدير الجراحي إلى الملف المرفق. <b>التقديرات والملاحظات المولَّدة آليًا تتغير تلقائيًا بعد أي تحديث للعلامات</b>، ولا يثبتها إلا تعديلك اليدوي.</p>
     <div class="row">
       <button class="btn" id="btn-auto-appr" type="button">توليد التقديرات والملاحظات آليًا للكل</button>
+      <button class="btn ghost" id="btn-appr-editor" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>محرر نطاقات التقدير</button>
       <select class="inp" id="bulk-appr" style="width:auto">
         <option value="ممتاز">ممتاز</option><option value="جيد">جيد</option><option value="مقبول">مقبول</option><option value="يحتاج إلى دعم">يحتاج إلى دعم</option>
       </select>
@@ -547,6 +553,22 @@ footer.app .credit{font-weight:800;color:var(--text)}
     </div>
   </div>
 </div>
+<div id="appr-editor-overlay" class="hidden">
+  <div class="appr-editor-box">
+    <h3 style="margin:.2rem 0">محرر نطاقات التقدير</h3>
+    <p class="small muted">خمسة نطاقات: حدٌّ أدنى وحدٌّ أقصى وتقدير وثلاث ملاحظات لكل نطاق. القيمة عند حدٍّ مشترك (مثل 9.00) تنتمي للنطاق الأعلى، والقيم بين حدَّين تنتمي للنطاق الأدنى، والقيم دون أول حدٍّ تأخذ النطاق الأول. تُحفظ النطاقات في الإعدادات والنسخة الاحتياطية وتُطبَّق فورًا على التقديرات الآلية.</p>
+    <div id="appr-editor-rows"></div>
+    <div id="appr-editor-err" class="mt"></div>
+    <div id="appr-ai-proposal" class="mt"></div>
+    <div class="row mt" style="flex-wrap:wrap">
+      <button class="btn" id="btn-appr-ai" type="button">توليد بالذكاء</button>
+      <button class="btn ghost" id="btn-appr-reset" type="button">استعادة الافتراضي</button>
+      <button class="btn" id="btn-appr-save" type="button">حفظ النطاقات</button>
+      <button class="btn soft" id="btn-appr-close" type="button">إغلاق</button>
+    </div>
+    <p class="small muted mt" id="appr-ai-status"></p>
+  </div>
+</div>
 <script>
 'use strict';
 /* ================= أدوات ================= */
@@ -610,14 +632,42 @@ function subjAvg(m,s,y){if(!m)return null;const raw=compAvgRaw(m);const c=raw!=n
   else r=c;
   return r==null?null:Math.round(r*100)/100;}
 function appreciation(avg){if(avg==null)return '—';const r=apprRange(avg);return r?r.label:'—';}
-/* نطاقات التقديرات والملاحظات — نصوص منصة الامتحانات والرقمنة v5 حرفيًا، بحدود متصلة بلا فجوات:
-   كل معدل من 0 إلى 10 (بما فيه الكسور مثل 3.5 و5.5 و8.5) يقع في نطاق واحد */
-const APPRECIATION_RANGES=[
- {min:0,max:4,label:'يحتاج إلى دعم',texts:['يحتاج إلى مزيد من المتابعة والدعم.','بداية موفقة، واصل المحاولة.','يتطلب بذل جهد أكبر في المراجعة.']},
- {min:4,max:6,label:'مقبول',texts:['عمل مقبول، يمكن تحسينه بالمثابرة.','في الطريق الصحيح، واصل التقدم.','نتيجة متوسطة تحتاج إلى تعزيز.']},
- {min:6,max:9,label:'جيد',texts:['عمل جيد، أحسنت.','مستوى حسن، واصل التميز.','أداء طيب يعكس جهداً واضحاً.']},
+/* نطاقات التقديرات والملاحظات — الافتراضي الجديد (5 نطاقات كما حددها الأستاذ: 1–3، 4–5، 6–7، 8–9، 9–10).
+   قاعدة البحث (نفس قاعدة v5): يُؤخذ آخر نطاق يبدأ حدُّه الأدنى عند المعدل أو قبله؛ فالقيمة 9.00 تنتمي للنطاق الأعلى 9–10،
+   و8.75 للنطاق 8–9، و3.5 للنطاق 1–3، و0.5 للنطاق الأول. النطاقات المخصصة تُحفظ في state.settings.apprRanges. */
+const DEFAULT_APPR_RANGES=[
+ {min:1,max:3,label:'يحتاج إلى دعم',texts:['يحتاج إلى مزيد من المتابعة والدعم.','بداية موفقة، واصل المحاولة.','يتطلب بذل جهد أكبر في المراجعة.']},
+ {min:4,max:5,label:'مقبول',texts:['عمل مقبول، يمكن تحسينه بالمثابرة.','في الطريق الصحيح، واصل التقدم.','نتيجة متوسطة تحتاج إلى تعزيز.']},
+ {min:6,max:7,label:'حسن',texts:['عمل حسن، أحسنت.','مستوى حسن، واصل التقدم.','أداء جيد يعكس جهدًا واضحًا.']},
+ {min:8,max:9,label:'جيد',texts:['عمل جيد، أحسنت.','مستوى جيد، واصل التميز.','أداء طيب يعكس جهداً واضحاً.']},
  {min:9,max:10,label:'ممتاز',texts:['عمل ممتاز، واصل التألق.','نتيجة رائعة، فخورون بك.','تفوق واضح، أحسنت صنعاً.']}];
-function apprRange(avg){if(avg==null)return null;let r=null;for(const x of APPRECIATION_RANGES){if(avg>=x.min)r=x;}return r||APPRECIATION_RANGES[0];}
+const APPRECIATION_RANGES=DEFAULT_APPR_RANGES; /* مرجع تاريخي — الكود الحي يستعمل getApprRanges() */
+function sanitizeApprRange(x,i){const d=DEFAULT_APPR_RANGES[i]||DEFAULT_APPR_RANGES[0];
+ const texts=(Array.isArray(x&&x.texts)?x.texts:[]).map(t=>String(t||'').trim()).filter(Boolean).slice(0,3);
+ const mn=isFinite(+x.min)?+x.min:d.min,mx=isFinite(+x.max)?+x.max:d.max;
+ const okBounds=mn<mx&&mn>=0&&mx<=10;
+ return {min:okBounds?mn:d.min,max:okBounds?mx:d.max,label:String(x.label||'').trim()||d.label,texts:texts.length?texts:d.texts.slice()};}
+function getApprRanges(){const r=(state.settings&&state.settings.apprRanges)||null;
+ if(!Array.isArray(r)||r.length!==5)return DEFAULT_APPR_RANGES;
+ return r.map(sanitizeApprRange);}
+function apprRange(avg){if(avg==null)return null;const R=getApprRanges();let r=null;for(const x of R){if(avg>=+x.min)r=x;}return r||R[0];}
+function validateApprRanges(R){const errors=[],warnings=[];
+ if(!Array.isArray(R)||R.length!==5)return {ok:false,errors:['يجب أن تكون 5 نطاقات بالضبط.'],warnings:[]};
+ const rs=R.map((x,i)=>({min:+x.min,max:+x.max,label:String(x.label||'').trim(),i}));
+ rs.forEach(x=>{if(!isFinite(x.min)||!isFinite(x.max))errors.push('النطاق '+(x.i+1)+': الحد الأدنى والأقصى عددان.');
+  else{if(x.min<0||x.max>10)errors.push('النطاق '+(x.i+1)+': الحدود داخل 0–10.');
+   if(x.min>=x.max)errors.push('النطاق '+(x.i+1)+': الحد الأدنى يجب أن يكون أصغر من الأقصى.');}
+  if(!x.label)errors.push('النطاق '+(x.i+1)+': نص التقدير فارغ.');});
+ for(let i=1;i<rs.length;i++){
+  if(rs[i].min<=rs[i-1].min)errors.push('النطاق '+(i+1)+': حدُّه الأدنى ('+rs[i].min+') يجب أن يكون أكبر من حد النطاق السابق ('+rs[i-1].min+').');
+  else if(rs[i].min<rs[i-1].max)errors.push('تداخل: النطاق '+(i+1)+' يبدأ عند '+rs[i].min+' قبل نهاية النطاق '+i+' ('+rs[i-1].max+').');
+  else if(rs[i].min>rs[i-1].max)warnings.push('فجوة بين '+rs[i-1].max+' و'+rs[i].min+' — القيم فيها تنتمي للنطاق الأدنى ('+(rs[i-1].label||'النطاق '+i)+').');}
+ return {ok:errors.length===0,errors,warnings};}
+function parseApprProposal(txt,cur){const m=String(txt||'').match(/\{[\s\S]*\}/);if(!m)throw new Error('لم أجد اقتراحًا بصيغة JSON في الرد');
+ const d=JSON.parse(m[0]);const arr=d.ranges||d;
+ if(!Array.isArray(arr)||arr.length!==5)throw new Error('الاقتراح يجب أن يحوي 5 نطاقات');
+ return arr.map((x,i)=>{const texts=(Array.isArray(x.texts)?x.texts:[]).map(t=>String(t||'').trim()).filter(Boolean).slice(0,3);
+  return {min:+cur[i].min,max:+cur[i].max,label:String(x.label||'').trim()||cur[i].label,texts:texts.length?texts:cur[i].texts.slice()};});}
 function noteForAvg(avg,seed){const r=apprRange(avg);if(!r)return '';return r.texts[Math.abs(seed||0)%r.texts.length];}
 function seedOf(p){let h=0;const s=String((p&&p.id)||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
 function getAppr(p){if(p.appr)return p.appr;return appreciation(pupilAvg(p));}
@@ -641,6 +691,8 @@ function load(){try{const r=localStorage.getItem(DB_KEY);if(r){const d=JSON.pars
  if(!state.settings.years)state.settings.years=['2026/2027'];
  if(!state.settings.archived)state.settings.archived=[];
  if(!state.settings.font)state.settings.font='Cairo';
+ /* v1.3 — نطاقات تقدير مخصصة تالفة تُحذف فيعود الافتراضي الخماسي */
+ if(state.settings.apprRanges&&!validateApprRanges(state.settings.apprRanges).ok)delete state.settings.apprRanges;
  (state.pupils||[]).forEach(p=>{Object.keys(p.marks||{}).forEach(k=>{const m=p.marks[k];if(!m)return;
   if(!m.comp)m.comp={};
   const sub=(SUBJECTS[p.year]||[]).find(x=>x.k===k);
@@ -825,7 +877,9 @@ $('#file-xlsx').addEventListener('change',async e=>{const f=e.target.files[0];if
   $('#sheet-list').innerHTML=sessionSheets.map((s,i)=>'<div class="row" style="border:1px solid var(--line);border-radius:.7rem;padding:.5rem .7rem;margin-top:.4rem"><b>'+esc(s.name)+'</b><span class="small muted">'+esc(s.meta.head||'بدون عنوان مكتشف')+'</span><button class="btn sm" data-sheet="'+i+'" type="button">معالجة هذه الورقة</button></div>').join('');
   $$('#sheet-list [data-sheet]').forEach(b=>b.addEventListener('click',()=>importSheet(+b.dataset.sheet)));
   logAct('استيراد وثيقة إكسيل: '+f.name);
- }catch(err){toast('تعذّر قراءة الملف: '+err.message);}});
+ }catch(err){toast('تعذّر قراءة الملف: '+err.message);}
+ /* v1.3 — تصفير قيمة المدخل: بدونه لا يُطلق اختيار نفس الملف حدث change من جديد، فيبقى الجدول فارغًا بعد التفريغ */
+ e.target.value='';});
 function importSheet(i){const s=sessionSheets[i];if(!s)return;
  if(isWorksheetName(s.name)){toast('ورقة «'+s.name+'» تُتجاهل — ورقة worksheet لا تُعالج');return;}
  const {rows,hdrIdx}=s.meta;const cm=colMap(rows,hdrIdx);
@@ -854,7 +908,8 @@ function importSheet(i){const s=sessionSheets[i];if(!s)return;
   if(cm.exam>=0&&row[cm.exam]!=null&&row[cm.exam]!==''){const v=parseFloat(normNum(row[cm.exam]));if(!isNaN(v))mm.exam=v;}
   if(!p.apprLocked)delete p.appr;if(!p.noteLocked)delete p.note;}
  save();renderDigTable();renderDash();
- toast('عولجت ورقة «'+s.name+'» ('+((SUBJECTS[y].find(x=>x.k===sub)||{}).n||sub)+'): '+added+' تلميذ جديد، '+updated+' محدَّث');logAct('معالجة ورقة إكسيل: '+s.name+' ('+added+' جديد)');}
+ if(!added&&!updated)toast('عولجت ورقة «'+s.name+'» لكن لم يُطابَق أي تلميذ — تحقق من السنة والفوج وأن الورقة تحوي صفوف تلاميذ بهوية (رقم تعريف أو لقب واسم).');
+ else toast('عولجت ورقة «'+s.name+'» ('+((SUBJECTS[y].find(x=>x.k===sub)||{}).n||sub)+'): '+added+' تلميذ جديد، '+updated+' محدَّث');logAct('معالجة ورقة إكسيل: '+s.name+' ('+added+' جديد)');}
 function importSheetIdentities(i){const s=sessionSheets[i];if(!s)return;
  if(isWorksheetName(s.name)){toast('ورقة «'+s.name+'» تُتجاهل — ورقة worksheet لا تُعالج');return;}
  const {rows,hdrIdx}=s.meta;const cm=colMap(rows,hdrIdx);
@@ -904,7 +959,7 @@ $('#file-scan').addEventListener('change',async e=>{const files=Array.from(e.tar
  scanMime=scanPhotos[0].mime;
  $('#scan-status').textContent='أُرفقت '+scanPhotos.length+' صورة — عيّن قسم كل صورة ثم اضغط «قراءة كل الصور».';
  renderScanList();
- $('#scan-preview').innerHTML=scanPhotos.length===1&&scanPhotos[0].mime.startsWith('image')?'<img src="'+scanPhotos[0].dataUrl+'" style="max-width:100%;border-radius:.8rem;border:1px solid var(--line)" alt="الكشف الورقي">':'';});
+ $('#scan-preview').innerHTML=scanPhotos.length===1&&scanPhotos[0].mime.startsWith('image')?'<img src="'+scanPhotos[0].dataUrl+'" style="max-width:100%;border-radius:.8rem;border:1px solid var(--line)" alt="الكشف الورقي">':'';e.target.value='';});
 $('#btn-manual-scan').addEventListener('click',()=>{toast('الوضع المساعَد: افتح الصورة من جهازك، ثم أدخل العلامات يدويًا في جدول الرقمنة — كل خلية تُتحقق فورًا.');});
 function showKeyAlert(){$('#scan-key-alert').innerHTML='<div class="alert bad"><b>القراءة البصرية تحتاج مفتاح Gemini.</b> بدون المفتاح تعرض المنصة الصورة فقط ولا تقرأ منها أي علامة — لهذا بقي الجدول فارغًا. أدخل مفتاحك في قسم «مساعد Gemini» (يُحفظ على جهازك فقط ويُرسل في الترويسة x-goog-api-key فقط)، ثم أعد قراءة الصورة.</div><div class="row mt"><button class="btn" id="btn-goto-ai" type="button">فتح قسم مساعد Gemini</button></div>';
  $('#btn-goto-ai').addEventListener('click',()=>goto('ai'));}
@@ -1161,6 +1216,41 @@ $('#appr-confirm').addEventListener('change',()=>{const c=$('#appr-confirm').che
  $('#appr-status').textContent=c?'التقديرات والملاحظات مؤكَّدة — ستُرحَّل في التصدير الجراحي القادم مع العلامات.':'لم تُؤكَّد التقديرات بعد — التصدير الجراحي يكتب العلامات فقط حتى التأكيد.';
  if(c)toast('أُكّدت التقديرات والملاحظات للترحيل');});
 
+/* ================= محرر نطاقات التقدير (v1.3) ================= */
+function renderApprSummary(){const el=$('#appr-ranges-summary');
+ if(el)el.textContent='النطاقات الحالية: '+getApprRanges().map(r=>r.min+'–'+r.max+' «'+r.label+'»').join(' • ')+' — ';
+ const sel=$('#bulk-appr');if(sel){const cur=sel.value;sel.innerHTML=getApprRanges().map(r=>'<option value="'+esc(r.label)+'">'+esc(r.label)+'</option>').join('');if(getApprRanges().some(r=>r.label===cur))sel.value=cur;}}
+function apprEditorRowsHTML(R){return R.map((r,i)=>'<div class="appr-row" data-i="'+i+'">'
+ +'<label class="small">من<input type="number" class="inp appr-min" min="0" max="10" step="0.25" value="'+r.min+'"></label>'
+ +'<label class="small">إلى<input type="number" class="inp appr-max" min="0" max="10" step="0.25" value="'+r.max+'"></label>'
+ +'<label class="small">التقدير<input type="text" class="inp appr-label" value="'+esc(r.label)+'"></label>'
+ +'<div class="notes">'+[0,1,2].map(j=>'<input type="text" class="inp appr-note" data-j="'+j+'" placeholder="ملاحظة '+(j+1)+' (اختيارية)" value="'+esc((r.texts||[])[j]||'')+'">').join('')+'</div>'
+ +'<div class="band">النطاق '+(i+1)+' — فعليًا: من '+r.min+' إلى '+(i<4?('أقل من '+R[i+1].min):'10')+'</div>'
+ +'</div>').join('');}
+function renderApprEditorRows(R){const rows=$('#appr-editor-rows');if(rows)rows.innerHTML=apprEditorRowsHTML(R||getApprRanges());}
+function readApprEditor(){return Array.from(document.querySelectorAll('#appr-editor-rows .appr-row')).map(row=>({min:parseFloat(row.querySelector('.appr-min').value),max:parseFloat(row.querySelector('.appr-max').value),label:row.querySelector('.appr-label').value.trim(),texts:Array.from(row.querySelectorAll('.appr-note')).map(x=>x.value.trim()).filter(Boolean)}));}
+function showApprEditorMsg(v){const el=$('#appr-editor-err');if(!el)return;
+ el.innerHTML=(v.errors.length?'<div class="alert bad">'+v.errors.map(esc).join('<br>')+'</div>':'')+(v.warnings.length?'<div class="alert warn mt">'+v.warnings.map(esc).join('<br>')+'</div>':'');}
+function openApprEditor(){renderApprEditorRows();$('#appr-ai-proposal').innerHTML='';$('#appr-ai-status').textContent='';$('#appr-editor-err').innerHTML='';$('#appr-editor-overlay').classList.remove('hidden');}
+$('#btn-appr-editor').addEventListener('click',openApprEditor);
+$('#btn-appr-close').addEventListener('click',()=>$('#appr-editor-overlay').classList.add('hidden'));
+$('#btn-appr-reset').addEventListener('click',()=>{renderApprEditorRows(DEFAULT_APPR_RANGES.map(r=>({min:r.min,max:r.max,label:r.label,texts:r.texts.slice()})));$('#appr-editor-err').innerHTML='<div class="alert warn">عُرض الافتراضي (1–3، 4–5، 6–7، 8–9، 9–10) — اضغط «حفظ النطاقات» لتطبيقه.</div>';});
+$('#btn-appr-save').addEventListener('click',()=>{const R=readApprEditor();const v=validateApprRanges(R);showApprEditorMsg(v);if(!v.ok)return;
+ state.settings.apprRanges=R.map((x,i)=>({min:x.min,max:x.max,label:x.label,texts:x.texts.length?x.texts:DEFAULT_APPR_RANGES[i].texts.slice()}));
+ save();renderApprSummary();renderDigTable();renderCards();renderDash();
+ toast('حُفظت نطاقات التقدير — طُبّقت فورًا على التقديرات الآلية في الجدول والكشوف');logAct('تعديل نطاقات التقدير');});
+$('#btn-appr-ai').addEventListener('click',async()=>{const st=$('#appr-ai-status');const box=$('#appr-ai-proposal');
+ try{const cur=readApprEditor();
+  st.textContent='جارٍ توليد الاقتراح بالذكاء…';
+  const prompt='أنت خبير تربوي جزائري في التعليم الابتدائي. اقترح لكل نطاق تقديرًا (كلمة أو كلمتان) وثلاث ملاحظات تشجيعية قصيرة بالعربية الفصحى تناسب مستواه، دون تغيير الحدود. النطاقات: '+cur.map(r=>r.min+'–'+r.max).join('، ')+'. أعد JSON فقط بهذا الشكل: {"ranges":[{"label":"...","texts":["...","...","..."]}]}';
+  const txt=await geminiCall(prompt);
+  const prop=parseApprProposal(txt,cur);
+  box.innerHTML='<div class="alert warn"><b>اقتراح الذكاء (لم يُطبَّق بعد):</b><div class="mt">'+prop.map(r=>'<div class="kv"><span>'+r.min+'–'+r.max+'</span><b>'+esc(r.label)+'</b></div><div class="small muted">'+r.texts.map(esc).join(' — ')+'</div>').join('')+'</div><div class="row mt"><button class="btn sm" id="btn-appr-adopt" type="button">اعتماد المقترح</button><button class="btn soft sm" id="btn-appr-ignore" type="button">تجاهل</button></div></div>';
+  $('#btn-appr-adopt').addEventListener('click',()=>{renderApprEditorRows(prop);box.innerHTML='';st.textContent='اعتُمد المقترح في المحرر — اضغط «حفظ النطاقات» لتطبيقه.';});
+  $('#btn-appr-ignore').addEventListener('click',()=>{box.innerHTML='';st.textContent='تُجاهل الاقتراح.';});
+  st.textContent='وصل الاقتراح — راجعه ثم اعتمده أو تجاهله.';
+ }catch(err){st.textContent='تعذّر التوليد: '+err.message;}});
+
 /* ================= الإدخال الصوتي + التشخيص ================= */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const voiceState={heard:'',error:'',fails:0};
@@ -1220,7 +1310,10 @@ $('#btn-add-pupil').addEventListener('click',()=>{const p={id:uid(),sid:'',surna
 $('#btn-clear-demo').addEventListener('click',()=>{state.pupils=state.pupils.filter(p=>!p.demo);state.demo=false;save();renderDigTable();renderDash();toast('مُسحت بيانات المثال');});
 $('#btn-clear-table').addEventListener('click',async()=>{if(!await askConfirm('تفريغ كل تلاميذ هذا الفوج من الجدول؟'))return;
  const y=+$('#dig-year').value,g=$('#dig-group').value.trim();
- state.pupils=state.pupils.filter(p=>!(p.year===y&&p.group===g));save();renderDigTable();renderDash();});
+ state.pupils=state.pupils.filter(p=>!(p.year===y&&p.group===g));save();renderDigTable();renderDash();
+ /* v1.3 — التفريغ لا يمس الوثيقة المستوردة: إن كانت في الذاكرة يمكن إعادة معالجتها من قائمة الأوراق أو إعادة استيراد نفس الملف */
+ if(sessionSheets.length)toast('فُرّغ الجدول — الوثيقة «'+sessionWbName+'» ما زالت في الذاكرة: أعد معالجة الورقة من قائمة الأوراق أو استورد الملف من جديد.');
+ else toast('فُرّغ الجدول — استورد ملف الإكسيل من جديد لملئه.');});
 window.addEventListener('online',renderVoiceDiag);window.addEventListener('offline',renderVoiceDiag);
 
 /* ============ v1.2: رموز الكشف الرسمي + المتوسطات + الطباعة + الخطوط ============ */
@@ -1450,8 +1543,8 @@ $('#btn-backup-export').addEventListener('click',()=>{const data={app:'raqmana-n
  toast('صُدّرت النسخة الاحتياطية (دون مفتاح Gemini ودون كلمات المرور)');});
 $('#file-backup').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
  try{const d=JSON.parse(await f.text());if(!d.state)throw new Error('ملف غير صالح');
-  state=Object.assign(state,d.state);save();renderAll();toast('استُوردت النسخة الاحتياطية بنجاح');}
- catch(err){toast('تعذّر الاستيراد: '+err.message);}});
+  state=Object.assign(state,d.state);if(state.settings&&state.settings.apprRanges&&!validateApprRanges(state.settings.apprRanges).ok)delete state.settings.apprRanges;save();renderAll();toast('استُوردت النسخة الاحتياطية بنجاح');}
+ catch(err){toast('تعذّر الاستيراد: '+err.message);}e.target.value='';});
 $('#btn-download-html').addEventListener('click',()=>{const html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
  downloadBlob(new Blob([html],{type:'text/html;charset=utf-8'}),'manassa-raqmana-nouqat-ghloudj-youssef.html');
  toast('نُزّلت نسخة HTML من المنصة');});
@@ -1463,7 +1556,7 @@ const fs2=$('#font-sel');if(fs2){fs2.addEventListener('change',()=>{if(fs2.value
 const ff2=$('#file-font');if(ff2){ff2.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
  if(f.size>1500000){toast('حجم الخط يتجاوز 1.5 ميغابايت');return;}
  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
- state.settings.font='imported';state.settings.fontData=b64;applyFont('imported',b64);save();toast('استُورد الخط وطُبّق على الواجهة والوثائق');});}
+ state.settings.font='imported';state.settings.fontData=b64;applyFont('imported',b64);save();toast('استُورد الخط وطُبّق على الواجهة والوثائق');e.target.value='';});}
 const ay2=$('#btn-add-year');if(ay2){ay2.addEventListener('click',()=>{const v=$('#new-year').value.trim();
  if(!/^20\d\d\/20\d\d$/.test(v)){toast('اكتب السنة بصيغة 2027/2028');return;}
  state.settings.years=state.settings.years||['2026/2027'];
@@ -1472,7 +1565,7 @@ const ay2=$('#btn-add-year');if(ay2){ay2.addEventListener('click',()=>{const v=$
 const ps2=$('#print-scale');if(ps2){ps2.addEventListener('input',()=>{const v=$('#print-scale-val');if(v)v.textContent=ps2.value+'٪ — ملء ذكي';});}
 
 /* ================= تهيئة ================= */
-function renderAll(){fillSubjectSelect();renderDigTable();renderDash();renderCards();renderBank();renderSettings();renderVoiceDiag();
+function renderAll(){fillSubjectSelect();renderDigTable();renderDash();renderCards();renderBank();renderSettings();renderVoiceDiag();renderApprSummary();
  $('#ai-key').value=localStorage.getItem(KEY_KEY)||'';
  if(localStorage.getItem(KEY_KEY))$('#key-status').textContent='المفتاح محفوظ على هذا الجهاز.';
  try{applyFont(state.settings.font,state.settings.fontData);}catch(e){}
