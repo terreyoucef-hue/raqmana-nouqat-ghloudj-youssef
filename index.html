@@ -285,6 +285,7 @@ footer.app .credit{font-weight:800;color:var(--text)}
         <input type="file" id="file-xlsx" accept=".xlsx,.xls" class="hidden">
         <button class="btn soft" id="btn-clear-session" type="button">إفراغ ذاكرة الجلسة</button>
         <button class="btn soft" id="btn-import-first-tab" type="button">إدراج كل التلاميذ حسب التبويب الأول</button>
+        <button class="btn soft" id="btn-import-all-sheets" type="button">معالجة كل الأوراق دفعة واحدة</button>
         <button class="btn soft" id="btn-dig-mapping" type="button">ربط الأعمدة</button>
         <span class="small muted" id="xlsx-status">لا توجد وثيقة في ذاكرة الجلسة — تُعرض بيانات وهمية موسومة «(مثال)» للتجربة.</span>
       </div>
@@ -293,7 +294,7 @@ footer.app .credit{font-weight:800;color:var(--text)}
 
     <div class="step">
       <h3><span class="num">2</span>ترحيل النقاط من كشف ورقي</h3>
-      <p class="small muted">أرفق صورة أو أكثر دفعة واحدة — كل صورة لقسم من أقسام ملف الإكسيل (أساتذة الفرنسية والإنجليزية والبدنية يرفقون صورة لكل قسم). القراءة بالذكاء الاصطناعي (Gemini Vision بمفتاحك المحفوظ على جهازك) تقرأ كل عمود علامات في الصورة وتوزّع كل علامة في مادتها، مع جدول تحقق يبيّن وجهة كل علامة قبل الترحيل. المطابقة الذكية بالرقم التعريفي أولًا ثم بالاسم بعد تطبيعه (تشكيل ومسافات وترتيب). <b>المراجعة البشرية إلزامية قبل أي اعتماد.</b> بدون مفتاح Gemini تعرض المنصة الصورة فقط ولا تقرأ منها أي علامة — وستظهر رسالة صريحة بذلك بدل الفشل الصامت.</p>
+      <p class="small muted">أرفق صورة أو أكثر دفعة واحدة — كل صورة لقسم من أقسام ملف الإكسيل (أساتذة الفرنسية والإنجليزية والبدنية يرفقون صورة لكل قسم). القراءة بالذكاء الاصطناعي (Gemini Vision بمفتاحك المحفوظ على جهازك) تقرأ كل عمود علامات في الصورة وتوزّع كل علامة في مادتها، مع جدول تحقق يبيّن وجهة كل علامة قبل الترحيل. المطابقة الذكية بالرقم التعريفي أولًا ثم بالاسم بعد تطبيعه (تشكيل ومسافات وترتيب). <b>المراجعة البشرية إلزامية قبل أي اعتماد.</b> بدون مفتاح Gemini تعرض المنصة الصورة فقط ولا تقرأ منها أي علامة — وستظهر رسالة صريحة بذلك بدل الفشل الصامت. تُقرأ الصور ورقة ورقة بالترتيب: راجع الأولى واعتمدها ثم تُقرأ التالية تلقائيًا.</p>
       <div class="row">
         <label class="btn ghost" for="file-scan"><svg class="ic" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>اختيار صورة أو أكثر (كل صورة لقسم)</label>
         <input type="file" id="file-scan" accept="image/*,.pdf" multiple class="hidden">
@@ -302,6 +303,7 @@ footer.app .credit{font-weight:800;color:var(--text)}
         <button class="btn soft" id="btn-manual-scan" type="button">إدخال يدوي من صورة (وضع مساعَد)</button>
         <span class="small muted" id="scan-status"></span>
       </div>
+      <div id="scan-queue" class="small mt"></div>
       <div id="scan-key-alert" class="mt"></div>
       <div id="scan-list" class="mt"></div>
       <div id="scan-preview" class="mt"></div>
@@ -319,10 +321,10 @@ footer.app .credit{font-weight:800;color:var(--text)}
     </div>
 
     <div class="step">
-      <h3><span class="num">3</span>التصدير الجراحي دون تغيير الملف</h3>
-      <p class="small muted">يكتب الرقم التعريفي المدرسي والعلامات والمعدلات والملاحظات في خلاياها فقط، في كل ورقة معالَجة في موضعها دون المساس بباقي الأوراق، ويحافظ على الخلايا المدمجة والصفوف المخفية والرموز الآلية والحماية والتنسيقات. الملف المصدَّر هو الملف المستورد نفسه كما أوردتَه فارغًا: لا تُملأ إلا فراغاته بالعلامات والملاحظات المعتمدة، ويُتحقق من ذلك بمقارنة كل خلاياه قبل التصدير وبعده. «ملف جديد» يبني إكسيلًا منفصلًا للاطلاع فقط — ليس الوثيقة الرسمية.</p>
+      <h3><span class="num">3</span>الترحيل الذكي الشامل — حقن في الملف نفسه</h3>
+      <p class="small muted">الحقن يكتب العلامات والملاحظات المعتمدة في بايتات الملف المستورد نفسه — دون إعادة تسلسله: تُفكّ أوراق الخلايا المستهدفة فقط وتُستبدل قيمها في مواضعها، وتبقى كل المدخلات الأخرى بايتًا بايتًا (التنسيق، الحماية، الصفوف المخفية، الخلايا المدمجة، إعدادات الطباعة). الملف المصدَّر هو الملف المستورد نفسه كما أوردتَه فارغًا: لا تُملأ إلا فراغاته، ويُتحقق من ذلك بمقارنة كل مدخلات ZIP وكل الخلايا غير المستهدفة قبل الحقن وبعده. «ملف جديد» يبني إكسيلًا منفصلًا للاطلاع فقط — ليس الوثيقة الرسمية.</p>
       <div class="row">
-        <button class="btn" id="btn-export-surgical" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>تصدير الوثيقة الرسمية (نفس الملف والاسم)</button>
+        <button class="btn" id="btn-export-surgical" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>ترحيل ذكي شامل (حقن في نفس الملف والاسم)</button>
         <button class="btn ghost" id="btn-export-new" type="button">تصدير الجدول كملف جديد</button>
         <label class="row small" style="cursor:pointer"><input type="checkbox" id="chk-appr" checked style="width:18px;height:18px"> إدراج الملاحظات المؤكَّدة (التقدير وملاحظته في عمود الملاحظات الرسمي obs)</label>
         <label class="row small" style="cursor:pointer"><input type="checkbox" id="chk-overwrite" style="width:18px;height:18px"> الكتابة فوق الخلايا المملوءة (الافتراضي: الحقن في الفراغات فقط)</label>
@@ -344,7 +346,7 @@ footer.app .credit{font-weight:800;color:var(--text)}
       <button class="btn ghost" id="btn-bulk-appr" type="button">تطبيق على كل المعروضين</button>
     </div>
     <label class="row mt" style="cursor:pointer"><input type="checkbox" id="appr-confirm" style="width:20px;height:20px"> <b>راجعتُ التقديرات والملاحظات وأؤكد اعتمادها للترحيل إلى الملف المرفق</b></label>
-    <div id="appr-status" class="small muted mt">لم تُؤكَّد التقديرات بعد — التصدير الجراحي يكتب العلامات فقط حتى التأكيد.</div>
+    <div id="appr-status" class="small muted mt">لم تُؤكَّد التقديرات بعد — الترحيل يكتب العلامات فقط حتى التأكيد.</div>
   </div>
 
   <div class="card">
@@ -363,6 +365,7 @@ footer.app .credit{font-weight:800;color:var(--text)}
     <p class="lead">أعمدة هذا الجدول هي أعمدة ملف حجز النقاط نفسها لكل مادة — تتغير بتغير التخصص والمادة والمستوى: فالعربية بالكتابة والإملاء للثانية وبالإنتاج الكتابي للثالثة والرابعة والخامسة، والتشكيلية والموسيقية بعلامة التقويم المستمر بدل علامة الاختبار، والبدنية بمعدل التقويم المستمر. معدل المادة والمعدل العام يُحسبان من هذه الأعمدة ويظهران في الكشوف وتحليل النتائج. العلامة من 0 إلى 10 بخطوة 0.25 فقط — مثل 8.25 و9.5؛ تُرفض 8.3 وأي قيمة فوق 10 (لا قصّ صامت). الإدخال الصوتي يعمل في متصفح Chrome ويحتاج اتصالًا بالإنترنت — يُرسل الصوت إلى خدمة التعرف في Google عبر المتصفح، ولا يُحفظ أي تسجيل في المنصة.</p>
     <div id="voice-diag" class="alert info hidden"></div>
     <p class="small muted" id="dig-cols-note"></p>
+    <div class="row mt" id="dig-view-row"><span class="small muted">عرض الجدول:</span><button class="btn sm" id="dig-view-subject" type="button">مادة مادة</button><button class="btn soft sm" id="dig-view-full" type="button">الورقة كاملة</button><span class="small muted" id="dig-view-note"></span></div>
     <div class="tbl-wrap"><table class="tbl" id="dig-tbl">
       <thead><tr><th>الرقم</th><th>رقم التعريف</th><th>اللقب</th><th>الاسم</th><th>تاريخ الميلاد</th><th>التعبير والتواصل الشفوي</th><th>القراءة والمحفوظات</th><th>الإنتاج الكتابي</th><th>علامة الاختبار</th><th>الملاحظات</th></tr></thead>
       <tbody></tbody>
@@ -1011,7 +1014,7 @@ function normalizeYear(s){const m=String(s||'').match(/(19|20)\d{2}/g);if(!m)ret
 /* ================= الحالة والتخزين ================= */
 const DB_KEY='raqmana_ghloudj_v1', ACC_KEY='raqmana_ghloudj_accounts', KEY_KEY='raqmana_ghloudj_gemini_key', SES_KEY='raqmana_ghloudj_session';
 let state={pupils:[],bank:[],activity:[],settings:{schoolYear:'2026/2027',school:'مدرسة 08 ماي 45 أولاد رشاش',wilaya:'ولاية خنشلة',term:1},demo:true};
-let sessionWb=null, sessionWbName='', sessionSheets=[], reviewRows=[];
+let sessionWb=null, sessionWbName='', sessionSheets=[], reviewRows=[], sessionFileBuf=null;
 let currentUser=null;
 function save(){try{localStorage.setItem(DB_KEY,JSON.stringify(state));}catch(e){}}
 function load(){try{const r=localStorage.getItem(DB_KEY);if(r){const d=JSON.parse(r);state=Object.assign(state,d);}}catch(e){}
@@ -1019,6 +1022,7 @@ function load(){try{const r=localStorage.getItem(DB_KEY);if(r){const d=JSON.pars
  if(!state.settings.years)state.settings.years=['2026/2027'];
  if(!state.settings.archived)state.settings.archived=[];
  if(!state.settings.font)state.settings.font='Cairo';
+ if(!state.settings.digView)state.settings.digView='subject';
  /* v1.3 — نطاقات تقدير مخصصة تالفة تُحذف فيعود الافتراضي الخماسي */
  if(state.settings.apprRanges&&!validateApprRanges(state.settings.apprRanges).ok)delete state.settings.apprRanges;
  (state.pupils||[]).forEach(p=>{Object.keys(p.marks||{}).forEach(k=>{const m=p.marks[k];if(!m)return;
@@ -1119,9 +1123,34 @@ function subjMarkCols(sub,year){const cs=subComps(sub.k,year);const cols=[];
 function subjFileCols(sub,year){return ['الرقم','رقم التعريف','اللقب','الاسم','تاريخ الميلاد'].concat(subjMarkCols(sub,year).map(c=>c.label)).concat(['الملاحظات']);}
 function visiblePupils(){const y=+$('#dig-year').value,g=$('#dig-group').value.trim();
  return state.pupils.filter(p=>p.year===y&&(!g||p.group===g)).sort((a,b)=>(a.order==null?1e9:a.order)-(b.order==null?1e9:b.order));}
-function renderDigTable(){const sub=(SUBJECTS[+$('#dig-year').value]||[]).find(s=>s.k===curSubject());
+function bindDigInputs(tb){
+ tb.querySelectorAll('input[data-p]').forEach(inp=>inp.addEventListener('change',()=>{
+  const p=state.pupils.find(x=>x.id===inp.dataset.p);if(!p)return;const f=inp.dataset.f;
+  if(inp.dataset.comp){const cl=inp.dataset.comp;const key=inp.dataset.s;
+   p.marks=p.marks||{};p.marks[key]=p.marks[key]||{comp:{},cont:'',exam:''};
+   const m=p.marks[key];m.comp=m.comp||{};
+   const v=normNum(inp.value);
+   if(v===''){delete m.comp[cl];}
+   else{const chk=validMark(v);if(chk.state==='bad'){toast('رُفضت القيمة: '+chk.msg);renderDigTable();return;}m.comp[cl]=chk.value;}
+   const ca=compAvg(m);m.cont=ca==null?'':ca; /* v1.4 — ذاكرة عرض للمتوسط المحسوب فقط؛ لا تُفحص بقاعدة 0.25 أبدًا */}
+  else if(f==='cont'||f==='exam'){const v=normNum(inp.value);const chk=validMark(v);
+   if(v!==''&&chk.state==='bad'){toast('رُفضت القيمة: '+chk.msg+' — أعد كتابتها');inp.classList.add('bad');inp.focus();return;}
+   p.marks=p.marks||{};const key=inp.dataset.s||curSubject();p.marks[key]=p.marks[key]||{comp:{},cont:'',exam:''};
+   p.marks[key][f]=v===''?'':chk.value;}
+  else if(f==='obs'){p.obs=inp.value;p.obsLocked=true;}
+  else p[f]=inp.value.trim();
+  /* v1.5 — التقدير والملاحظة المولَّدان آليًا (في خانة الملاحظات الواحدة) يتبعان أي تحديث للعلامات — ما لم يُثبَّتا يدويًا */
+  if(inp.dataset.comp||f==='cont'||f==='exam'){if(!p.apprLocked)delete p.appr;if(!p.noteLocked)delete p.note;if(!p.obsLocked)delete p.obs;}
+  save();renderDigTable();renderDash();}));
+ tb.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{
+  if(!await askConfirm('حذف هذا التلميذ من الجدول؟'))return;
+  state.pupils=state.pupils.filter(x=>x.id!==b.dataset.del);save();renderDigTable();renderDash();logAct('حذف تلميذ من جدول الرقمنة');}));
+}
+function renderDigTable(){syncDigViewButtons();
+ if((state.settings.digView||'subject')==='full'){renderDigTableFull();return;}
+ const sub=(SUBJECTS[+$('#dig-year').value]||[]).find(s=>s.k===curSubject());
  const tb=$('#dig-tbl tbody');
- if(!sub){const th0=$('#dig-tbl thead tr');if(th0)th0.innerHTML=['الرقم','رقم التعريف','اللقب','الاسم','تاريخ الميلاد','الملاحظات'].map(h=>'<th>'+h+'</th>').join('');
+ if(!sub){const th0=$('#dig-tbl thead');if(th0)th0.innerHTML='<tr>'+['الرقم','رقم التعريف','اللقب','الاسم','تاريخ الميلاد','الملاحظات'].map(h=>'<th>'+h+'</th>').join('')+'</tr>';
   tb.innerHTML='<tr><td colspan="6" class="muted">لا توجد هذه المادة في هذا المستوى — غيّر التخصص أو السنة.</td></tr>';
   const nn=$('#dig-cols-note');if(nn)nn.textContent='';
   $('#cnt-ok').textContent='صالح: 0';$('#cnt-warn').textContent='ناقص: 0';$('#cnt-bad').textContent='مرفوض: 0';$('#cnt-total').textContent='التلاميذ: 0';
@@ -1130,7 +1159,7 @@ function renderDigTable(){const sub=(SUBJECTS[+$('#dig-year').value]||[]).find(s
  const rows=visiblePupils();
  const markCols=subjMarkCols(sub,year);
  const head=subjFileCols(sub,year);
- const thead=$('#dig-tbl thead tr');if(thead)thead.innerHTML=head.map(h=>'<th>'+esc(h)+'</th>').join('');
+ const thead=$('#dig-tbl thead');if(thead)thead.innerHTML='<tr>'+head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr>';
  const cn=$('#dig-cols-note');if(cn)cn.textContent='أعمدة هذا الجدول مطابقة لأعمدة ملف مادة «'+sub.n+'» في '+YEAR_NAMES[year]+': '+head.join(' / ')+(sub.k==='ar'?(year<=2?' — العمود الثالث «الكتابة والإملاء» لهذا المستوى.':' — العمود الثالث «الإنتاج الكتابي» لهذا المستوى.'):'')+((sub.k==='music'||sub.k==='art')?' — تنبيه: بدل «علامة الاختبار» توضع «علامة التقويم المستمر».':'');
  let ok=0,warn=0,bad=0;const alerts=[];
  tb.innerHTML=rows.map((p,i)=>{const m=(p.marks&&p.marks[sub.k])||{comp:{},cont:'',exam:''};
@@ -1165,27 +1194,65 @@ function renderDigTable(){const sub=(SUBJECTS[+$('#dig-year').value]||[]).find(s
   ||'<div class="alert ok">كل العلامات المعروضة صالحة ومطابقة للقاعدة 0–10 بخطوة 0.25.</div>';
  bindAlertClose();
  const clb=$('#btn-clear-last-import');if(clb)clb.disabled=!state.lastImport;
- tb.querySelectorAll('input[data-p]').forEach(inp=>inp.addEventListener('change',()=>{
-  const p=state.pupils.find(x=>x.id===inp.dataset.p);if(!p)return;const f=inp.dataset.f;
-  if(inp.dataset.comp){const cl=inp.dataset.comp;const key=inp.dataset.s;
-   p.marks=p.marks||{};p.marks[key]=p.marks[key]||{comp:{},cont:'',exam:''};
-   const m=p.marks[key];m.comp=m.comp||{};
-   const v=normNum(inp.value);
-   if(v===''){delete m.comp[cl];}
-   else{const chk=validMark(v);if(chk.state==='bad'){toast('رُفضت القيمة: '+chk.msg);renderDigTable();return;}m.comp[cl]=chk.value;}
-   const ca=compAvg(m);m.cont=ca==null?'':ca; /* v1.4 — ذاكرة عرض للمتوسط المحسوب فقط؛ لا تُفحص بقاعدة 0.25 أبدًا */}
-  else if(f==='cont'||f==='exam'){const v=normNum(inp.value);const chk=validMark(v);
-   if(v!==''&&chk.state==='bad'){toast('رُفضت القيمة: '+chk.msg+' — أعد كتابتها');inp.classList.add('bad');inp.focus();return;}
-   p.marks=p.marks||{};const key=inp.dataset.s||curSubject();p.marks[key]=p.marks[key]||{comp:{},cont:'',exam:''};
-   p.marks[key][f]=v===''?'':chk.value;}
-  else if(f==='obs'){p.obs=inp.value;p.obsLocked=true;}
-  else p[f]=inp.value.trim();
-  /* v1.5 — التقدير والملاحظة المولَّدان آليًا (في خانة الملاحظات الواحدة) يتبعان أي تحديث للعلامات — ما لم يُثبَّتا يدويًا */
-  if(inp.dataset.comp||f==='cont'||f==='exam'){if(!p.apprLocked)delete p.appr;if(!p.noteLocked)delete p.note;if(!p.obsLocked)delete p.obs;}
-  save();renderDigTable();renderDash();}));
- tb.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{
-  if(!await askConfirm('حذف هذا التلميذ من الجدول؟'))return;
-  state.pupils=state.pupils.filter(x=>x.id!==b.dataset.del);save();renderDigTable();renderDash();logAct('حذف تلميذ من جدول الرقمنة');}));}
+ bindDigInputs(tb);}
+
+/* ================= شاشة الإدخال المرنة: مادة مادة / الورقة كاملة (v1.6) ================= */
+function syncDigViewButtons(){const v=state.settings.digView||'subject';
+  const a=$('#dig-view-subject'),b=$('#dig-view-full');
+  if(a)a.className='btn'+(v==='subject'?'':' soft')+' sm';
+  if(b)b.className='btn'+(v==='full'?'':' soft')+' sm';
+  const n=$('#dig-view-note');if(n)n.textContent=v==='full'?'المشهد الكامل: كل المواد في صف واحد لكل تلميذ — والعدادات تحسب مادة-تلميذ.':'مشهد مادة مادة: جدول مادة واحدة بأعمدة ملفها الرسمي.';
+}
+function setDigView(v){state.settings.digView=v;save();syncDigViewButtons();renderDigTable();}
+function renderDigTableFull(){
+  const year=+$('#dig-year').value;const subs=SUBJECTS[year]||[];
+  const rows=visiblePupils();
+  const thead=$('#dig-tbl thead');
+  const headRow1=['<th rowspan="2">الرقم</th>','<th rowspan="2">رقم التعريف</th>','<th rowspan="2">اللقب</th>','<th rowspan="2">الاسم</th>','<th rowspan="2">تاريخ الميلاد</th>'];
+  const headRow2=[];
+  subs.forEach(s=>{const mc=subjMarkCols(s,year);headRow1.push('<th colspan="'+mc.length+'">'+esc(s.n)+'</th>');mc.forEach(c=>headRow2.push('<th>'+esc(c.label)+'</th>'));});
+  headRow1.push('<th rowspan="2">الملاحظات</th>');
+  if(thead)thead.innerHTML='<tr>'+headRow1.join('')+'</tr><tr>'+headRow2.join('')+'</tr>';
+  const cn=$('#dig-cols-note');if(cn)cn.textContent='المشهد الكامل: صف واحد لكل تلميذ بكل مواد '+YEAR_NAMES[year]+' على امتدادها كما في الورقة — التبديل لا يغيّر البيانات، والعدادات تحسب مادة-تلميذ.';
+  const tb=$('#dig-tbl tbody');
+  let ok=0,warn=0,bad=0;const alerts=[];
+  tb.innerHTML=rows.map((p,i)=>{
+    let cells='<td>'+(i+1)+'<br><button class="mini-del" data-del="'+p.id+'" type="button" title="حذف هذا التلميذ من الجدول">حذف</button></td>'
+     +'<td><input class="cell idcell" data-p="'+p.id+'" data-f="sid" value="'+esc(p.sid)+'"></td>'
+     +'<td><input class="cell namecell" data-p="'+p.id+'" data-f="surname" value="'+esc(p.surname)+'"></td>'
+     +'<td><input class="cell namecell" data-p="'+p.id+'" data-f="name" value="'+esc(p.name)+'"></td>'
+     +'<td><input class="cell" style="width:102px" data-p="'+p.id+'" data-f="dob" value="'+esc(p.dob)+'"></td>';
+    subs.forEach(s=>{
+      const m=(p.marks&&p.marks[s.k])||{comp:{},cont:'',exam:''};
+      const comps=subComps(s.k,year);
+      const ve=validMark(m.exam);const vc=s.t==='cont'?validMark(m.cont):{state:'ok'};
+      const compBad=[],compEmpty=[];
+      comps.forEach(cl=>{const v=m.comp&&m.comp[cl];if(v==null||v==='')compEmpty.push(cl);else{const c2=validMark(v);if(c2.state==='bad')compBad.push({cl,msg:c2.msg});}});
+      const isBad=compBad.length>0||ve.state==='bad'||vc.state==='bad';
+      const isEmpty=s.t==='cont'?(vc.state==='empty'):s.t==='exam'?(ve.state==='empty'):(compEmpty.length>0||ve.state==='empty');
+      if(isBad){bad++;alerts.push({k:'bad',t:'«'+p.surname+' '+p.name+'» — '+s.n+': '+compBad.map(b=>'«'+b.cl+'» '+b.msg).join('؛ ')+(compBad.length&&(ve.state==='bad'||vc.state==='bad')?'؛ ':'')+(ve.state==='bad'?('الاختبار '+ve.msg):'')+(vc.state==='bad'?('التقويم '+vc.msg):'')+' — رُفضت القيمة ولم تُقصّ.'});}
+      else if(isEmpty){warn++;alerts.push({k:'warn',t:'«'+p.surname+' '+p.name+'» — '+s.n+': علامة ناقصة.'});}
+      else ok++;
+      const cls=v=>v.state==='bad'?'bad':v.state==='empty'?'warn':'ok';
+      subjMarkCols(s,year).forEach(mc=>{
+        if(mc.type==='comp'){const v=m.comp&&m.comp[mc.label];const c2=v==null?'':validMark(v);
+          cells+='<td><input class="cell '+(v==null||v===''?'warn':cls(c2))+'" data-p="'+p.id+'" data-comp="'+esc(mc.label)+'" data-s="'+s.k+'" value="'+(v==null?'':v)+'"></td>';}
+        else if(mc.type==='cont'){cells+='<td><input class="cell '+cls(vc)+'" data-p="'+p.id+'" data-f="cont" data-s="'+s.k+'" value="'+esc(m.cont)+'"></td>';}
+        else{cells+='<td><input class="cell '+cls(ve)+'" data-p="'+p.id+'" data-f="exam" data-s="'+s.k+'" value="'+esc(m.exam)+'"></td>';}
+      });
+    });
+    cells+='<td class="note-cell"><input class="cell note-inp" data-p="'+p.id+'" data-f="obs" placeholder="الملاحظات" title="الملاحظات — التقدير وملاحظته في خانة واحدة" value="'+esc(getObsText(p))+'"></td>';
+    return '<tr>'+cells+'</tr>';
+  }).join('')||'<tr><td colspan="6" class="muted">لا تلاميذ في هذا الفوج — أضف تلميذًا يدويًا أو استورد وثيقة.</td></tr>';
+  $('#cnt-ok').textContent='صالح: '+ok;$('#cnt-warn').textContent='ناقص: '+warn;$('#cnt-bad').textContent='مرفوض: '+bad;$('#cnt-total').textContent='التلاميذ: '+rows.length;
+  $('#dig-alerts').innerHTML=alerts.slice(0,12).map(a=>'<div class="alert '+a.k+'"><button class="alert-x" type="button" title="إغلاق هذه الرسالة" aria-label="إغلاق">×</button><span>'+esc(a.t)+'</span></div>').join('')
+   ||'<div class="alert ok">كل العلامات المعروضة صالحة ومطابقة للقاعدة 0–10 بخطوة 0.25.</div>';
+  bindAlertClose();
+  const clb=$('#btn-clear-last-import');if(clb)clb.disabled=!state.lastImport;
+  bindDigInputs(tb);
+}
+$('#dig-view-subject').addEventListener('click',()=>setDigView('subject'));
+$('#dig-view-full').addEventListener('click',()=>setDigView('full'));
 
 /* ================= استيراد XLSX ================= */
 function detectSheetMeta(ws){const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
@@ -1194,13 +1261,16 @@ function detectSheetMeta(ws){const rows=XLSX.utils.sheet_to_json(ws,{header:1,de
  return {head:head.slice(0,120),hdrIdx:hdrIdx<0?0:hdrIdx,rows};}
 /* ورقة worksheet تُتجاهل تمامًا ولا يُعر لها انتباه */
 function isWorksheetName(n){return /worksheet/i.test(String(n||''));}
-$('#file-xlsx').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
- try{const buf=await f.arrayBuffer();const wb=XLSX.read(buf,{type:'array'});
-  sessionWb=wb;sessionWbName=f.name;sessionSheets=[];
-  wb.SheetNames.forEach(n=>{if(isWorksheetName(n))return;const ws=wb.Sheets[n];const meta=detectSheetMeta(ws);sessionSheets.push({name:n,ws,meta});});
-  $('#xlsx-status').textContent='الوثيقة في الذاكرة: '+f.name+' — '+wb.SheetNames.length+' ورقة. اختر ورقة للمعالجة.';
+function renderSheetList(){
   $('#sheet-list').innerHTML=sessionSheets.map((s,i)=>'<div class="row" style="border:1px solid var(--line);border-radius:.7rem;padding:.5rem .7rem;margin-top:.4rem"><b>'+esc(s.name)+'</b><span class="small muted">'+esc(s.meta.head||'بدون عنوان مكتشف')+'</span><button class="btn sm" data-sheet="'+i+'" type="button">معالجة هذه الورقة</button></div>').join('');
   $$('#sheet-list [data-sheet]').forEach(b=>b.addEventListener('click',()=>importSheet(+b.dataset.sheet)));
+}
+$('#file-xlsx').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+ try{const buf=await f.arrayBuffer();const wb=XLSX.read(buf,{type:'array'});
+  sessionWb=wb;sessionWbName=f.name;sessionSheets=[];sessionFileBuf=buf;
+  wb.SheetNames.forEach(n=>{if(isWorksheetName(n))return;const ws=wb.Sheets[n];const meta=detectSheetMeta(ws);sessionSheets.push({name:n,ws,meta});});
+  $('#xlsx-status').textContent='الوثيقة في الذاكرة: '+f.name+' — '+wb.SheetNames.length+' ورقة. اختر ورقة للمعالجة.';
+  renderSheetList();
   logAct('استيراد وثيقة إكسيل: '+f.name);
  }catch(err){toast('تعذّر قراءة الملف: '+err.message);}
  /* v1.3 — تصفير قيمة المدخل: بدونه لا يُطلق اختيار نفس الملف حدث change من جديد، فيبقى الجدول فارغًا بعد التفريغ */
@@ -1303,6 +1373,11 @@ function importSheetIdentities(i){const s=sessionSheets[i];if(!s)return;
  toast('مستورد '+(added+kept)+' من '+totalRows+' من التبويب الأول «'+s.name+'» مرتبين كما في الورقة: '+added+' تلميذ جديد'+(kept?'، '+kept+' موجودون مسبقًا':'')+(unmatched.length?' — '+unmatched.length+' غير مطابق لم يُسقَط: '+unmatched.slice(0,5).map(u=>'صف '+u.row+' «'+esc((u.surname+' '+u.name).trim()||u.sid||'—')+'» ('+u.reason+')').join('؛ '):''));
  logAct('إدراج تلاميذ التبويب الأول: '+s.name+' ('+added+' جديد)');}
 $('#btn-import-first-tab').addEventListener('click',()=>{if(!sessionSheets.length){toast('استورد وثيقة إكسيل أولًا — التبويبات تظهر بعد الاستيراد');return;}importSheetIdentities(0);});
+$('#btn-import-all-sheets').addEventListener('click',async()=>{
+  if(!sessionSheets.length){toast('استورد وثيقة إكسيل أولًا — الأوراق تظهر بعد الاستيراد');return;}
+  for(let i=0;i<sessionSheets.length;i++){await importSheet(i);}
+  toast('اكتملت معالجة كل الأوراق ('+sessionSheets.length+' ورقة) — راجع الجدول ثم اعتمد وترحّل.');
+});
 $('#btn-clear-last-import').addEventListener('click',undoLastImport);
 $('#map-save').addEventListener('click',digMapSave);
 $('#map-cancel').addEventListener('click',digMapCancel);
@@ -1317,12 +1392,13 @@ $('#btn-dig-mapping').addEventListener('click',async()=>{
  if(!cols0.length){toast('لا أعمدة علامات في هذه الورقة');return;}
  const ok0=await digMappingPromise(cols0,mapKey0);
  if(ok0)toast('حُفظ ربط الأعمدة — سيُستعمل في الاستيرادات القادمة لهذه المادة والسنة');});
-$('#btn-clear-session').addEventListener('click',()=>{sessionWb=null;sessionWbName='';sessionSheets=[];
+$('#btn-clear-session').addEventListener('click',()=>{sessionWb=null;sessionWbName='';sessionSheets=[];sessionFileBuf=null;
  $('#sheet-list').innerHTML='';$('#xlsx-status').textContent='لا توجد وثيقة في ذاكرة الجلسة — تُعرض بيانات وهمية موسومة «(مثال)» للتجربة.';toast('أُفرغت ذاكرة الجلسة');});
 
 /* ================= ترحيل الصور / PDF عبر Gemini Vision + مراجعة بشرية ================= */
 let scanMime='';
 let scanPhotos=[]; /* {id,name,mime,b64,dataUrl,section,status} */
+let scanQueue=[], scanQueuePos=0; /* v1.6 — طابور الأوراق المصوَّرة: ورقة ورقة بالترتيب */
 function scanSections(){if(sessionSheets.length)return sessionSheets.map(s=>s.name);
  return [YEAR_NAMES[+$('#dig-year').value]+' — '+($('#dig-group').value.trim()||'الفوج 1')];}
 function defaultSection(){return scanSections()[0];}
@@ -1415,8 +1491,34 @@ async function readPhoto(ph){const key=localStorage.getItem(KEY_KEY);
   $('#scan-status').innerHTML='تعذّرت قراءة «'+esc(ph.name)+'»: '+esc(err.message)+' — <button class="btn soft sm" id="btn-retry-scan" type="button">إعادة المحاولة</button>';
   $('#btn-retry-scan').addEventListener('click',()=>readPhoto(ph));
   toast('تعذّرت قراءة الصورة: '+err.message);}}
+/* ================= طابور الأوراق المصوَّرة: ورقة ورقة بالترتيب (v1.6) ================= */
+function updateScanQueue(){
+  const box=$('#scan-queue');if(!box)return;
+  if(!scanQueue.length){box.innerHTML='';return;}
+  const cur=scanPhotos.find(x=>x.id===scanQueue[scanQueuePos]);
+  const name=cur?cur.name:'';
+  box.innerHTML='<div class="alert info">ورقة '+(scanQueuePos+1)+' من '+scanQueue.length+' — «'+esc(name)+'» — راجعها في جدول التحقق واعتمدها، ثم تُقرأ الورقة التالية تلقائيًا. <button class="btn soft sm" id="btn-scan-skip" type="button">تخطي هذه الورقة</button></div>';
+  const sk=$('#btn-scan-skip');if(sk)sk.addEventListener('click',()=>{advanceScanQueue();});
+}
+async function advanceScanQueue(){
+  if(!scanQueue.length)return;
+  scanQueuePos++;
+  if(scanQueuePos>=scanQueue.length){scanQueue=[];scanQueuePos=0;updateScanQueue();toast('اكتملت كل الأوراق — راجع الجدول ثم اعتمد وترحّل.');return;}
+  updateScanQueue();
+  const ph=scanPhotos.find(x=>x.id===scanQueue[scanQueuePos]);
+  if(!ph){advanceScanQueue();return;}
+  await readPhoto(ph);
+  updateScanQueue();
+}
 $('#btn-scan-all').addEventListener('click',async()=>{if(!scanPhotos.length){toast('أرفق صورة أولًا');return;}
- for(const ph of scanPhotos){await readPhoto(ph);}});
+  const todo=scanPhotos.filter(ph=>ph.status!=='مقروءة');
+  if(!todo.length){toast('كل الصور مقروءة أصلًا — أعد قراءة صورة منفردة من قائمتها إن لزم');return;}
+  /* v1.6 — ورقة ورقة بالترتيب: تُقرأ الأولى، وتُراجَع وتُعتمد، ثم تُقرأ التالية تلقائيًا */
+  scanQueue=todo.map(ph=>ph.id);scanQueuePos=0;updateScanQueue();
+  await readPhoto(scanPhotos.find(x=>x.id===scanQueue[0]));
+  updateScanQueue();
+});
+
 function renderReview(){const box=$('#review-box');if(!reviewRows.length){box.classList.add('hidden');return;}
  box.classList.remove('hidden');
  const pool=state.pupils;
@@ -1465,7 +1567,7 @@ $('#btn-commit-review').addEventListener('click',()=>{const sel=reviewRows.filte
  renderDigTable();renderDash();
  toast('رُحّلت '+n+' علامة بعد المراجعة البشرية'+(skipped?' — تُركت '+skipped+' صفوف: راجعها وأسندها يدويًا':''));
  if(skipped)$('#dig-alerts').innerHTML='<div class="alert warn">تُركت '+skipped+' صفوف من المراجعة: '+skipReasons.map(esc).join('؛ ')+'</div>';
- logAct('ترحيل '+n+' علامة من كشف ورقي بعد مراجعة بشرية');});
+ logAct('ترحيل '+n+' علامة من كشف ورقي بعد مراجعة بشرية');advanceScanQueue();});
 /* زر اختبار خط الأنابيب ببيانات مثال — دون مفتاح: عربية بمكوّناتها + تشكيلية وموسيقية بمعدل التقويم المستمر */
 $('#btn-scan-demo').addEventListener('click',()=>{const rows=visiblePupils().slice(0,3);
  if(!rows.length){toast('لا تلاميذ معروضون — أضف تلاميذ أو استورد وثيقة أولًا');return;}
@@ -1535,28 +1637,311 @@ function exportReviewAsXLSX(){if(!reviewRows.length){toast('لا صفوف في �
  downloadBlob(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'جدول_الصورة_المراجعة.xlsx');
  toast('نُزّل جدول الصورة (Excel) — ورقة لكل مادة بأعمدة ملفها الرسمي');}
 
+/* ================= الحقن الحقيقي في بايتات XLSX (v1.6) ================= */
+/* التصدير الجراحي السابق أعاد تسلسل الملف كاملًا عبر SheetJS فغيّر نسخته.
+   الحقن يكتب القيم في بايتات الملف الأصلي نفسه: تُفكّ أوراق الخلايا المستهدفة
+   فقط، وتُستبدل قيم خلاياها في XML، وتُعاد كتابة تلك الأوراق في ZIP مع بقاء
+   كل المدخلات الأخرى بايتًا بايتًا (أنماط، حماية، صفوف مخفية، عروض، دمج، طباعة). */
+const __crcTable=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+function crc32Buf(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=__crcTable[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zipU16(dv,o){return dv.getUint16(o,true);}
+function zipU32(dv,o){return dv.getUint32(o,true);}
+function concatU8(list){let n=0;list.forEach(x=>n+=x.length);const r=new Uint8Array(n);let o=0;list.forEach(x=>{r.set(x,o);o+=x.length;});return r;}
+async function inflateRaw(u8){const r=await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();return new Uint8Array(r);}
+async function deflateRaw(u8){const r=await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();return new Uint8Array(r);}
+function filterZipExtra(extra){
+  const out=[];let i=0;
+  while(i+4<=extra.length){const tag=extra[i]|(extra[i+1]<<8);const sz=extra[i+2]|(extra[i+3]<<8);if(i+4+sz>extra.length)break;if(tag!==0x0001)out.push(extra.slice(i,i+4+sz));i+=4+sz;}
+  return concatU8(out);
+}
+function parseZip(buf){
+  const u8=new Uint8Array(buf);const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+  let eocd=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-65557);i--){
+    if(dv.getUint32(i,true)!==0x06054b50)continue;
+    const cdCount=zipU16(dv,i+10),cdSize=zipU32(dv,i+12),cdOff=zipU32(dv,i+16);
+    if(cdCount===0xFFFF||cdSize===0xFFFFFFFF||cdOff===0xFFFFFFFF)continue;
+    if(cdOff+cdSize!==i)continue;
+    eocd=i;break;
+  }
+  if(eocd<0)throw new Error('ليس ملف ZIP صالحًا — تعذّر العثور على نهاية الدليل');
+  const cdCount=zipU16(dv,eocd+10),cdSize=zipU32(dv,eocd+12),cdOff=zipU32(dv,eocd+16),cmtLen=zipU16(dv,eocd+20);
+  if(eocd>=20&&dv.getUint32(eocd-20,true)===0x07064b50)throw new Error('ملف ZIP64 غير مدعوم للحقن');
+  const entries=[];let p=cdOff;
+  for(let n=0;n<cdCount;n++){
+    if(dv.getUint32(p,true)!==0x02014b50)throw new Error('دليل ZIP تالف عند المدخل '+n);
+    const flags=zipU16(dv,p+8),method=zipU16(dv,p+10),crc=zipU32(dv,p+16),csize=zipU32(dv,p+20),usize=zipU32(dv,p+24);
+    const nl=zipU16(dv,p+28),el=zipU16(dv,p+30),cl=zipU16(dv,p+32),lho=zipU32(dv,p+42);
+    const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
+    const extra=u8.slice(p+46+nl,p+46+nl+el);
+    const comment=u8.slice(p+46+nl+el,p+46+nl+el+cl);
+    entries.push({name,flags,method,crc,csize,usize,extra,comment,cdFixed:u8.slice(p,p+46),lho});
+    p+=46+nl+el+cl;
+  }
+  for(const e of entries){
+    if(e.flags&0x01)throw new Error('ملف مشفّر — الحقن غير ممكن في «'+e.name+'»');
+    if(dv.getUint32(e.lho,true)!==0x04034b50)throw new Error('ترويسة محلية تالفة: '+e.name);
+    const lnl=zipU16(dv,e.lho+26),lel=zipU16(dv,e.lho+28);
+    const dataStart=e.lho+30+lnl+lel;
+    let descLen=0;
+    if(e.flags&0x08)descLen=(dv.getUint32(dataStart+e.csize,true)===0x08074b50)?16:12;
+    e.dataStart=dataStart;e.spanEnd=dataStart+e.csize+descLen;
+  }
+  return {u8,dv,entries,eocd,cdOff,cdSize,comment:u8.slice(eocd+22,eocd+22+cmtLen)};
+}
+async function zipEntryBytes(zip,e){
+  const raw=zip.u8.slice(e.dataStart,e.dataStart+e.csize);
+  if(e.method===0)return raw;
+  if(e.method===8)return inflateRaw(raw);
+  throw new Error('طريقة ضغط غير مدعومة ('+e.method+') في «'+e.name+'»');
+}
+async function xlsxSheetPathMap(zip){
+  const wbE=zip.entries.find(e=>e.name==='xl/workbook.xml');
+  const relsE=zip.entries.find(e=>e.name==='xl/_rels/workbook.xml.rels');
+  if(!wbE||!relsE)throw new Error('بنية XLSX غير متوقعة — لا workbook.xml');
+  const wbXml=new TextDecoder().decode(await zipEntryBytes(zip,wbE));
+  const relsXml=new TextDecoder().decode(await zipEntryBytes(zip,relsE));
+  const rels={};
+  let m;const relRe=/<Relationship\b[^>]*>/g;
+  while((m=relRe.exec(relsXml))){
+    const tag=m[0];
+    const id=(tag.match(/\bId="([^"]*)"/)||[])[1];
+    const tg=(tag.match(/\bTarget="([^"]*)"/)||[])[1];
+    const ty=(tag.match(/\bType="([^"]*)"/)||[])[1];
+    if(id&&tg&&/worksheet/i.test(ty||''))rels[id]=tg.replace(/^\//,'');
+  }
+  const map={};
+  const shRe=/<sheet\b[^>]*>/g;
+  while((m=shRe.exec(wbXml))){
+    const tag=m[0];
+    const nm=(tag.match(/\bname="([^"]*)"/)||[])[1];
+    const rid=(tag.match(/\br:id="([^"]*)"/)||[])[1];
+    if(nm&&rid&&rels[rid]){let t=rels[rid];if(t.indexOf('xl/')!==0)t='xl/'+t.replace(/^\//,'');map[nm]=t;}
+  }
+  return map;
+}
+function colLetter(c){let s='';c++;while(c>0){const m=(c-1)%26;s=String.fromCharCode(65+m)+s;c=Math.floor((c-1)/26);}return s;}
+function colIndex(ref){let n=0;for(let i=0;i<ref.length;i++){if(ref[i]>='A'&&ref[i]<='Z')n=n*26+(ref.charCodeAt(i)-64);else break;}return n-1;}
+function escXmlText(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,' ');}
+function injectCellXml(t,oldTag){
+  const ref=colLetter(t.c)+(t.r+1);
+  let style='';
+  if(oldTag){const sm=oldTag.match(/\bs="([^"]*)"/);if(sm)style=' s="'+sm[1]+'"';}
+  if(t.isObs)return '<c r="'+ref+'" t="inlineStr"'+style+'><is><t>'+escXmlText(t.value)+'</t></is></c>';
+  return '<c r="'+ref+'"'+style+'><v>'+t.value+'</v></c>';
+}
+function patchRowXml(row,targets,written,skipped){
+  let inner=row.self?'':row.inner;
+  const cells=[];const tagRe=/<c\b[^>]*>/g;let m;
+  while((m=tagRe.exec(inner))){
+    const tag=m[0];const ref=(tag.match(/\br="([A-Z]+\d+)"/)||[])[1];
+    if(!ref)continue;
+    const selfClose=/\/>$/.test(tag);
+    const end=selfClose?m.index+tag.length:inner.indexOf('</c>',m.index)+4;
+    cells.push({ref,col:colIndex(ref.replace(/\d+$/,'')),start:m.index,end:selfClose?m.index+tag.length:end,self:selfClose,tag});
+  }
+  let out='';let cur=0;
+  const sorted=targets.slice().sort((a,b)=>a.c-b.c);
+  for(const t of sorted){
+    const ref=colLetter(t.c)+row.num;
+    const ex=cells.find(c=>c.ref===ref);
+    if(ex){
+      out+=inner.slice(cur,ex.start);
+      const oldInner=ex.self?'':inner.slice(ex.start+ex.tag.length,ex.end-4);
+      if(/<f[\s>]/.test(oldInner)){skipped.push({ref,reason:'خلية بصيغة — لم تُمسّ'});out+=inner.slice(ex.start,ex.end);}
+      else{out+=injectCellXml(t,ex.tag);written.push(ref);}
+      cur=ex.end;
+    }else{
+      const after=cells.find(c=>c.col>t.c&&c.start>=cur);
+      if(after){out+=inner.slice(cur,after.start);out+=injectCellXml(t,null);written.push(ref);cur=after.start;}
+      else{out+=inner.slice(cur);out+=injectCellXml(t,null);written.push(ref);cur=inner.length;}
+    }
+  }
+  out+=inner.slice(cur);
+  return row.tag.replace(/\/>$/,'>')+out+'</row>';
+}
+function patchSheetXml(xml,cells){
+  const written=[],skipped=[];
+  let out=xml;
+  const dimM=out.match(/<dimension[^>]*ref="([A-Z]+\d+):([A-Z]+\d+)"[^>]*\/?>/);
+  let maxR=0,maxC=0;
+  cells.forEach(t=>{if(t.r+1>maxR)maxR=t.r+1;if(t.c>maxC)maxC=t.c;});
+  if(dimM){
+    const endRow=parseInt(dimM[2].replace(/^[A-Z]+/,''),10),endCol=colIndex(dimM[2].replace(/\d+$/,''));
+    if(maxR>endRow||maxC>endCol){
+      const newEnd=colLetter(Math.max(maxC,endCol))+Math.max(maxR,endRow);
+      out=out.replace(dimM[0],dimM[0].replace('"'+dimM[1]+':'+dimM[2]+'"','"'+dimM[1]+':'+newEnd+'"'));
+    }
+  }
+  const sdStart=out.indexOf('<sheetData');
+  if(sdStart<0)throw new Error('لا توجد sheetData في الورقة');
+  const sdOpenEnd=out.indexOf('>',sdStart)+1;
+  const sdClose=out.indexOf('</sheetData>',sdOpenEnd);
+  if(sdClose<0)throw new Error('sheetData غير مغلقة');
+  const body=out.slice(sdOpenEnd,sdClose);
+  const rows=[];const rowTagRe=/<row\b[^>]*>/g;let m;
+  while((m=rowTagRe.exec(body))){
+    const tag=m[0];const rn=+(tag.match(/\br="(\d+)"/)||[0,0])[1];
+    if(/\/>$/.test(tag)){rows.push({num:rn,start:m.index,end:m.index+tag.length,inner:'',self:true,tag});}
+    else{const close=body.indexOf('</row>',m.index);if(close<0)throw new Error('صف غير مغلق في XML');rows.push({num:rn,start:m.index,end:close+6,inner:body.slice(m.index+tag.length,close),self:false,tag});}
+  }
+  const byRow={};cells.forEach(t=>{(byRow[t.r+1]=byRow[t.r+1]||[]).push(t);});
+  const rowByNum={};rows.forEach(r=>rowByNum[r.num]=r);
+  const allNums=[...new Set([...rows.map(r=>r.num),...Object.keys(byRow).map(Number)])].sort((a,b)=>a-b);
+  let newBody='';let cursor=0;
+  for(const rn of allNums){
+    const ex=rowByNum[rn];
+    if(ex){
+      newBody+=body.slice(cursor,ex.start);
+      newBody+=byRow[rn]?patchRowXml(ex,byRow[rn],written,skipped):body.slice(ex.start,ex.end);
+      cursor=ex.end;
+    }else{
+      newBody+='<row r="'+rn+'">'+byRow[rn].slice().sort((a,b)=>a.c-b.c).map(t=>{written.push(colLetter(t.c)+rn);return injectCellXml(t,null);}).join('')+'</row>';
+    }
+  }
+  newBody+=body.slice(cursor);
+  out=out.slice(0,sdOpenEnd)+newBody+out.slice(sdClose);
+  return {xml:out,written,skipped};
+}
+function extractCellValues(xml){
+  const out={};
+  const sd=xml.match(/<sheetData>([\s\S]*?)<\/sheetData>/);
+  if(!sd)return out;
+  const body=sd[1];
+  const tagRe=/<c\b[^>]*>/g;let m;
+  while((m=tagRe.exec(body))){
+    const tag=m[0];const ref=(tag.match(/\br="([A-Z]+\d+)"/)||[])[1];
+    if(!ref)continue;
+    if(/\/>$/.test(tag)){out[ref]='';continue;}
+    const close=body.indexOf('</c>',m.index);
+    const inner=close<0?'':body.slice(m.index+tag.length,close);
+    const t=(tag.match(/\bt="([^"]*)"/)||[])[1]||'n';
+    let v='';
+    if(t==='inlineStr'){const tm=inner.match(/<t[^>]*>([\s\S]*?)<\/t>/);v=tm?('is:'+tm[1]):'';}
+    else if(t==='s'){const vm=inner.match(/<v>([\s\S]*?)<\/v>/);v=vm?('s:'+vm[1]):'';}
+    else{const vm=inner.match(/<v>([\s\S]*?)<\/v>/);v=vm?vm[1]:'';if(/<f[\s>]/.test(inner))v='f:'+v;}
+    out[ref]=v;
+  }
+  return out;
+}
+async function injectXlsx(buf,targetsBySheet){
+  const zip=parseZip(buf);
+  const pathMap=await xlsxSheetPathMap(zip);
+  const byEntry={};
+  const unknownSheets=[];
+  Object.keys(targetsBySheet).forEach(sn=>{
+    const path=pathMap[sn];
+    if(!path){unknownSheets.push(sn);return;}
+    (byEntry[path]=byEntry[path]||{cells:[],sheetName:sn}).cells.push(...targetsBySheet[sn]);
+  });
+  if(unknownSheets.length)throw new Error('تعذّر إيجاد أوراق في الملف: '+unknownSheets.join('، '));
+  const ordered=[...zip.entries].sort((a,b)=>a.lho-b.lho);
+  const outParts=[];const newCd=[];let offset=0;const changed=[];
+  for(const e of ordered){
+    const tgt=byEntry[e.name];
+    if(!tgt){const span=zip.u8.slice(e.lho,e.spanEnd);outParts.push(span);newCd.push({e,newLho:offset,crc:e.crc,csize:e.csize,usize:e.usize});offset+=span.length;continue;}
+    const raw=await zipEntryBytes(zip,e);
+    const text=new TextDecoder().decode(raw);
+    const patched=patchSheetXml(text,tgt.cells);
+    if(!patched.written.length){
+      const span=zip.u8.slice(e.lho,e.spanEnd);outParts.push(span);newCd.push({e,newLho:offset,crc:e.crc,csize:e.csize,usize:e.usize});offset+=span.length;continue;
+    }
+    const newXml=new TextEncoder().encode(patched.xml);
+    let comp,method=e.method;
+    if(method===0)comp=newXml;
+    else if(method===8)comp=await deflateRaw(newXml);
+    else throw new Error('طريقة ضغط غير مدعومة في «'+e.name+'»');
+    const crc=crc32Buf(newXml);
+    const extra=filterZipExtra(e.extra);
+    const nameB=new TextEncoder().encode(e.name);
+    const lh=new Uint8Array(30+nameB.length+extra.length);const dv=new DataView(lh.buffer);
+    dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);
+    dv.setUint16(6,e.flags&~0x08,true);dv.setUint16(8,method,true);
+    dv.setUint16(10,zipU16(zip.dv,e.lho+10),true);dv.setUint16(12,zipU16(zip.dv,e.lho+12),true);
+    dv.setUint32(14,crc,true);dv.setUint32(18,comp.length,true);dv.setUint32(22,newXml.length,true);
+    dv.setUint16(26,nameB.length,true);dv.setUint16(28,extra.length,true);
+    lh.set(nameB,30);lh.set(extra,30+nameB.length);
+    outParts.push(concatU8([lh,comp]));
+    newCd.push({e,newLho:offset,crc,csize:comp.length,usize:newXml.length});
+    offset+=30+nameB.length+extra.length+comp.length;
+    changed.push({sheet:tgt.sheetName,entry:e.name,written:patched.written,skipped:patched.skipped});
+  }
+  const cdParts=[];
+  for(const ne of newCd){
+    const e=ne.e;
+    const fixed=new Uint8Array(e.cdFixed);const dv=new DataView(fixed.buffer);
+    dv.setUint32(16,ne.crc,true);dv.setUint32(20,ne.csize,true);dv.setUint32(24,ne.usize,true);dv.setUint32(42,ne.newLho,true);
+    const extra=filterZipExtra(e.extra);
+    dv.setUint16(30,extra.length,true);
+    const nameB=new TextEncoder().encode(e.name);
+    cdParts.push(concatU8([fixed,nameB,extra,e.comment]));
+  }
+  const cd=concatU8(cdParts);
+  const cdOff=offset;
+  const eocd=new Uint8Array(22+zip.comment.length);const edv=new DataView(eocd.buffer);
+  edv.setUint32(0,0x06054b50,true);
+  edv.setUint16(8,newCd.length,true);edv.setUint16(10,newCd.length,true);
+  edv.setUint32(12,cd.length,true);edv.setUint32(16,cdOff,true);
+  edv.setUint16(20,zip.comment.length,true);
+  eocd.set(zip.comment,22);
+  const out=concatU8([...outParts,cd,eocd]);
+  return {out,changed}; /* Uint8Array — لا ArrayBuffer: قراءة SheetJS بنوع 'array' لا تفهم ArrayBuffer المجرد */
+}
+async function verifyInjection(origBuf,outBuf,targetsBySheet){
+  const z0=parseZip(origBuf),z1=parseZip(outBuf);
+  const pathMap=await xlsxSheetPathMap(z0);
+  const targetEntries=new Set();
+  Object.keys(targetsBySheet).forEach(sn=>{if(pathMap[sn])targetEntries.add(pathMap[sn]);});
+  const byName1={};z1.entries.forEach(e=>byName1[e.name]=e);
+  let untouchedOk=true,untouchedChecked=0;
+  for(const e of z0.entries){
+    if(targetEntries.has(e.name))continue;
+    const e1=byName1[e.name];
+    if(!e1){untouchedOk=false;break;}
+    const span0=z0.u8.slice(e.lho,e.spanEnd),span1=z1.u8.slice(e1.lho,e1.spanEnd);
+    untouchedChecked++;
+    if(span0.length!==span1.length){untouchedOk=false;break;}
+    for(let i=0;i<span0.length;i++){if(span0[i]!==span1[i]){untouchedOk=false;break;}}
+    if(!untouchedOk)break;
+  }
+  let cellsOk=true,checkedCells=0;const stray=[];
+  for(const entryName of targetEntries){
+    const e0=z0.entries.find(x=>x.name===entryName),e1=byName1[entryName];
+    if(!e0||!e1){cellsOk=false;stray.push(entryName+':مفقود');continue;}
+    const x0=new TextDecoder().decode(await zipEntryBytes(z0,e0));
+    const x1=new TextDecoder().decode(await zipEntryBytes(z1,e1));
+    const c0=extractCellValues(x0),c1=extractCellValues(x1);
+    const sheetName=Object.keys(targetsBySheet).find(sn=>pathMap[sn]===entryName);
+    const tgtRefs=new Set((targetsBySheet[sheetName]||[]).map(t=>colLetter(t.c)+(t.r+1)));
+    const allRefs=new Set([...Object.keys(c0),...Object.keys(c1)]);
+    for(const ref of allRefs){
+      if(tgtRefs.has(ref))continue;
+      checkedCells++;
+      if(c0[ref]!==c1[ref]){cellsOk=false;stray.push(entryName+':'+ref);}
+    }
+  }
+  return {untouchedOk,untouchedChecked,cellsOk,checkedCells,stray:stray.slice(0,10)};
+}
+
 /* ================= التصدير الجراحي ================= */
 function countCells(wb){let n=0;wb.SheetNames.forEach(sn=>{const ws=wb.Sheets[sn];n+=Object.keys(ws).filter(k=>!k.startsWith('!')).length;});return n;}
-$('#btn-export-surgical').addEventListener('click',()=>{
- if(!sessionWb){toast('استورد الوثيقة الرسمية أولًا — التصدير الجراحي يكتب في نفس الملف');return;}
- const overwrite=$('#chk-overwrite')&&$('#chk-overwrite').checked;
- try{const before=countCells(sessionWb);
-  let written=0,filledSkipped=0;const skipped=[];
+/* ============ حساب أهداف الترحيل (مشترك بين الحقن والطريقة القديمة) ============ */
+function computeSurgicalTargets(){
+  const overwrite=$('#chk-overwrite')&&$('#chk-overwrite').checked;
   const apprOk=$('#chk-appr').checked&&$('#appr-confirm').checked;
-  /* v1.5 — إثبات التفافي: لقطة لكل خلايا الملف قبل الكتابة، تُقارن بعدها خلية خلية */
-  const snapCells={};sessionWb.SheetNames.forEach(sn=>{const ws0=sessionWb.Sheets[sn];snapCells[sn]={};Object.keys(ws0).forEach(k=>{if(k.startsWith('!'))return;const c=ws0[k];snapCells[sn][k]=JSON.stringify({t:c.t,v:c.v,f:c.f||''});});});
-  const writtenSet=new Set();
+  const targets=[];let filledSkipped=0;const skipped=[];
+  const bySheet={};
   sessionWb.SheetNames.forEach(sn=>{if(isWorksheetName(sn))return;
    const ws=sessionWb.Sheets[sn];const meta=detectSheetMeta(ws);
    const sub=detectSubject(meta.rows[meta.hdrIdx],sn)||curSubject();
    const y=+$('#dig-year').value;
    const cm=colMap(meta.rows,meta.hdrIdx,sub,y);
    if(cm.exam<0&&cm.cont<0&&cm.contSingle<0&&cm.appr<0&&cm.note<0&&!Object.keys(cm.comps||{}).length)return;
-   const writeCell=(r,c,v)=>{if(v==null||v==='')return;
+   const collect=(r,c,v,isObs)=>{if(v==null||v==='')return;
     const cur=meta.rows[r]&&meta.rows[r][c];
     if(!overwrite&&cur!=null&&String(cur).trim()!==''){filledSkipped++;return;}
-    const addr=XLSX.utils.encode_cell({r,c});
-    ws[addr]={t:typeof v==='number'?'n':'s',v};written++;writtenSet.add(sn+'|'+addr);};
+    const t={sheet:sn,r,c,value:v,isObs:!!isObs,addr:XLSX.utils.encode_cell({r,c})};
+    targets.push(t);(bySheet[sn]=bySheet[sn]||[]).push(t);};
    for(let r=meta.hdrIdx+1;r<meta.rows.length;r++){const row=meta.rows[r];
     const sid=cm.sid>=0?String(row[cm.sid]||'').trim():'';
     const surname=cm.surname>=0?String(row[cm.surname]||'').trim():'';
@@ -1570,34 +1955,83 @@ $('#btn-export-surgical').addEventListener('click',()=>{
     const m=(p.marks&&p.marks[sub])||{comp:{},cont:'',exam:''};
     if(!m||((m.cont===''||m.cont==null)&&(m.exam===''||m.exam==null)&&!Object.keys(m.comp||{}).length)){skipped.push('«'+p.surname+' '+p.name+'» — بلا علامات في مادة '+((SUBJECTS[y].find(x=>x.k===sub)||{}).n||sub));continue;}
     const comps=subComps(sub,p.year);
-    comps.forEach(cl=>{const ci=cm.comps[cl];if(ci>=0&&m.comp&&m.comp[cl]!=null){const vc=validMark(m.comp[cl]);if(vc.state==='ok')writeCell(r,ci,vc.value);else skipped.push('«'+p.surname+' '+p.name+'» — '+cl+' مرفوض: '+vc.msg);}});
-    if(!comps.length&&cm.contSingle>=0&&m.cont!==''&&m.cont!=null){const vc=validMark(m.cont);if(vc.state==='ok')writeCell(r,cm.contSingle,vc.value);else skipped.push('«'+p.surname+' '+p.name+'» — تقويم مرفوض: '+vc.msg);}
-    else if(cm.cont>=0&&comps.length===0&&m.cont!==''&&m.cont!=null){const vc=validMark(m.cont);if(vc.state==='ok')writeCell(r,cm.cont,vc.value);else skipped.push('«'+p.surname+' '+p.name+'» — تقويم مرفوض: '+vc.msg);}
-    if(cm.exam>=0&&m.exam!==''&&m.exam!=null){const ve=validMark(m.exam);if(ve.state==='ok')writeCell(r,cm.exam,ve.value);else skipped.push('«'+p.surname+' '+p.name+'» — اختبار مرفوض: '+ve.msg);}
+    comps.forEach(cl=>{const ci=cm.comps[cl];if(ci>=0&&m.comp&&m.comp[cl]!=null){const vc=validMark(m.comp[cl]);if(vc.state==='ok')collect(r,ci,vc.value,false);else skipped.push('«'+p.surname+' '+p.name+'» — '+cl+' مرفوض: '+vc.msg);}});
+    if(!comps.length&&cm.contSingle>=0&&m.cont!==''&&m.cont!=null){const vc=validMark(m.cont);if(vc.state==='ok')collect(r,cm.contSingle,vc.value,false);else skipped.push('«'+p.surname+' '+p.name+'» — تقويم مرفوض: '+vc.msg);}
+    else if(cm.cont>=0&&comps.length===0&&m.cont!==''&&m.cont!=null){const vc=validMark(m.cont);if(vc.state==='ok')collect(r,cm.cont,vc.value,false);else skipped.push('«'+p.surname+' '+p.name+'» — تقويم مرفوض: '+vc.msg);}
+    if(cm.exam>=0&&m.exam!==''&&m.exam!=null){const ve=validMark(m.exam);if(ve.state==='ok')collect(r,cm.exam,ve.value,false);else skipped.push('«'+p.surname+' '+p.name+'» — اختبار مرفوض: '+ve.msg);}
     if(apprOk){/* v1.5 — خانة واحدة: النص المدمج (التقدير — الملاحظة) يُكتب في عمود الملاحظات الرسمي (obs) وحده */
      const obsTxt=getObsText(p);const obsCol=cm.note>=0?cm.note:cm.appr;
-     if(obsCol>=0&&obsTxt)writeCell(r,obsCol,obsTxt);}}});
+     if(obsCol>=0&&obsTxt)collect(r,obsCol,obsTxt,true);}}
+  });
+  return {targets,bySheet,skipped,filledSkipped,apprOk};
+}
+function refreshSessionFromBytes(buf){
+  const wb=XLSX.read(new Uint8Array(buf),{type:'array'});
+  sessionWb=wb;sessionSheets=[];
+  wb.SheetNames.forEach(n=>{if(isWorksheetName(n))return;const ws=wb.Sheets[n];const meta=detectSheetMeta(ws);sessionSheets.push({name:n,ws,meta});});
+  renderSheetList();
+}
+async function runInjectExport(){
+  if(!sessionWb){toast('استورد الوثيقة الرسمية أولًا — الترحيل يكتب في نفس الملف');return null;}
+  const comp=computeSurgicalTargets();
+  const rep=$('#export-report');
+  if(!comp.targets.length){
+    rep.innerHTML='<div class="alert warn">لا خلايا جديدة للترحيل — كل العلامات والملاحظات المعتمدة موجودة أصلًا في الملف أو مرفوضة.'+(comp.skipped.length?' تُركت '+comp.skipped.length+' صفوف — انظر التفاصيل أدناه.':'')+'</div>'
+     +(comp.skipped.length?'<div class="alert warn mt">صفوف تُركت مع السبب:<br>'+comp.skipped.slice(0,20).map(esc).join('<br>')+(comp.skipped.length>20?'<br>…و'+(comp.skipped.length-20)+' أخرى':'')+'</div>':'');
+    return {written:0,skipped:comp.skipped,filledSkipped:comp.filledSkipped};
+  }
+  if(!sessionFileBuf){
+    /* لا بايتات أصلية في الجلسة — الطريقة القديمة مع تنبيه صريح */
+    return runLegacyExport(comp,true);
+  }
+  try{
+    const res=await injectXlsx(sessionFileBuf,comp.bySheet);
+    let verifiedWritten=0;
+    try{const chkWb=XLSX.read(new Uint8Array(res.out),{type:'array'});
+      comp.targets.forEach(t=>{const ws2=chkWb.Sheets[t.sheet];const cell=ws2&&ws2[t.addr];if(cell&&cell.v!=null&&String(cell.v).trim()!=='')verifiedWritten++;});}catch(e){}
+    const vrf=await verifyInjection(sessionFileBuf,res.out,comp.bySheet);
+    sessionFileBuf=res.out;
+    refreshSessionFromBytes(res.out);
+    downloadBlob(new Blob([res.out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),sessionWbName||'وثيقة-النقاط.xlsx');
+    const msg='تم الترحيل الذكي الشامل بالحقن: كُتبت '+comp.targets.length+' خلية في مواضعها في الملف نفسه — دون إعادة تسلسله.'
+     +' تحقق بايتًا بايتًا: المدخلات غير المستهدفة في ZIP مطابقة ('+vrf.untouchedChecked+' مدخلًا)، والخلايا غير المستهدفة داخل الأوراق المعدَّلة مطابقة ('+vrf.checkedCells+' خلية)، والقيم المحقونة المؤكدة بعد إعادة القراءة: '+verifiedWritten+' من '+comp.targets.length+(vrf.untouchedOk&&vrf.cellsOk?' — الملف هو نفسه بنفس اسمه ونموذجه الوزاري، لم تُملأ إلا الفراغات المستهدفة (علامات وملاحظات معتمدة).':' — تنبيه: فحص التحقق وجد اختلافًا غير متوقع ('+(vrf.stray.join('، ')||'مدخل غير مطابق')+') — راجع الملف قبل اعتماده.')
+     +(comp.filledSkipped?' تُخطِّت '+comp.filledSkipped+' خلية مملوءة (الحقن في الفراغات فقط — فعّل «الكتابة فوق الخلايا المملوءة» للكتابة فوقها).':'')
+     +($('#chk-appr').checked&&!$('#appr-confirm').checked?' الملاحظات لم تُرحَّل — أكّدها أولًا من بطاقة «التقديرات والملاحظات الآلية».':'')
+     +(comp.skipped.length?' تُركت '+comp.skipped.length+' صفوف — انظر التفاصيل أدناه.':'');
+    rep.innerHTML='<div class="alert '+(vrf.untouchedOk&&vrf.cellsOk?'ok':'bad')+'">'+esc(msg)+'</div>'
+     +(comp.skipped.length?'<div class="alert warn mt">صفوف تُركت مع السبب:<br>'+comp.skipped.slice(0,20).map(esc).join('<br>')+(comp.skipped.length>20?'<br>…و'+(comp.skipped.length-20)+' أخرى':'')+'</div>':'');
+    logAct('ترحيل ذكي شامل بالحقن ('+comp.targets.length+' خلية)');
+    return {written:comp.targets.length,verifiedWritten,skipped:comp.skipped,filledSkipped:comp.filledSkipped,out:res.out,verify:vrf};
+  }catch(err){
+    rep.innerHTML='<div class="alert bad">تعذّر الحقن في الملف الأصلي: '+esc(err.message)+' — لم يُغيَّر الملف ولم يُنزَّل شيء. جرّب ملفًا بصيغة XLSX عادية، أو استعمل «التصدير بالطريقة القديمة» أدناه (إعادة تسلسل — قد تتغير نسخة الملف).</div><div class="row mt"><button class="btn ghost" id="btn-export-legacy" type="button">تصدير بالطريقة القديمة (إعادة تسلسل)</button></div>';
+    const lb=$('#btn-export-legacy');if(lb)lb.addEventListener('click',()=>runLegacyExport(comp,false));
+    return {written:0,error:err.message,skipped:comp.skipped,filledSkipped:comp.filledSkipped};
+  }
+}
+function runLegacyExport(comp,noteNoBytes){
+  /* الطريقة القديمة: كتابة في نموذج SheetJS ثم إعادة تسلسل — تُستعمل فقط عند غياب
+     البايتات الأصلية أو باختيار صريح من الأستاذ بعد فشل الحقن. */
+  const before=countCells(sessionWb);
+  comp.targets.forEach(t=>{const ws=sessionWb.Sheets[t.sheet];ws[t.addr]={t:typeof t.value==='number'?'n':'s',v:t.value};});
   const after=countCells(sessionWb);
-  /* v1.5 — المقارنة الالتفافية: كل خلية غير مستهدفة يجب أن تبقى مطابقة للقطة قبل الكتابة */
-  let strayDiffs=0;
-  sessionWb.SheetNames.forEach(sn=>{const ws1=sessionWb.Sheets[sn];const snap=snapCells[sn]||{};
-   Object.keys(ws1).forEach(k=>{if(k.startsWith('!'))return;if(writtenSet.has(sn+'|'+k))return;const c=ws1[k];if(JSON.stringify({t:c.t,v:c.v,f:c.f||''})!==snap[k])strayDiffs++;});
-   Object.keys(snap).forEach(k=>{if(!(k in ws1)&&!writtenSet.has(sn+'|'+k))strayDiffs++;});});
-  const out=XLSX.write(sessionWb,{bookType:'xlsx',type:'array'});
-  /* وإعادة قراءة الملف الناتج نفسه للتأكد أن الخلايا المستهدفة وصلته فعلًا */
+  const out=new Uint8Array(XLSX.write(sessionWb,{bookType:'xlsx',type:'array'})); /* Uint8Array — لا ArrayBuffer المجرد: قراءة SheetJS بنوع 'array' لا تفهمه */
   let verifiedWritten=0;
-  try{const chkWb=XLSX.read(out,{type:'array'});
-   writtenSet.forEach(key=>{const i2=key.lastIndexOf('|');const ws2=chkWb.Sheets[key.slice(0,i2)];const cell=ws2&&ws2[key.slice(i2+1)];if(cell&&cell.v!=null&&String(cell.v).trim()!=='')verifiedWritten++;});}catch(e){}
+  try{const chkWb=XLSX.read(new Uint8Array(out),{type:'array'});
+    comp.targets.forEach(t=>{const ws2=chkWb.Sheets[t.sheet];const cell=ws2&&ws2[t.addr];if(cell&&cell.v!=null&&String(cell.v).trim()!=='')verifiedWritten++;});}catch(e){}
+  sessionFileBuf=out;
+  refreshSessionFromBytes(out);
   downloadBlob(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),sessionWbName||'وثيقة-النقاط.xlsx');
-  const msg='تم التصدير الجراحي: كُتبت '+written+' خلية في موضعها فقط — خلايا قبل: '+before+'، بعد: '+after+'، ولم تُمسّ أي خلية أخرى.'
-   +' تحقق التفافي قبل/بعد: قورنت كل خلايا الملف — الخلايا المستهدفة المؤكدة في الملف الناتج: '+verifiedWritten+' من '+written+'، وخلايا أخرى تغيّرت: '+strayDiffs+(strayDiffs?' (تنبيه: راجع الملف قبل اعتماده)':' — الملف هو نفسه بنفس اسمه ونموذجه الوزاري، لم تُملأ إلا الفراغات المستهدفة (علامات وملاحظات معتمدة).')
-   +(filledSkipped?' تُخطِّت '+filledSkipped+' خلية مملوءة (الحقن في الفراغات فقط — فعّل «الكتابة فوق الخلايا المملوءة» للكتابة فوقها).':'')
-   +($('#chk-appr').checked&&!$('#appr-confirm').checked?' الملاحظات لم تُرحَّل — أكّدها أولًا من بطاقة «التقديرات والملاحظات الآلية».':'')
-   +(skipped.length?' تُركت '+skipped.length+' صفوف — انظر التفاصيل أدناه.':'');
-  $('#export-report').innerHTML='<div class="alert ok">'+esc(msg)+'</div>'
-   +(skipped.length?'<div class="alert warn mt">صفوف تُركت مع السبب:<br>'+skipped.slice(0,20).map(esc).join('<br>')+(skipped.length>20?'<br>…و'+(skipped.length-20)+' أخرى':'')+'</div>':'');
-  logAct('تصدير جراحي للوثيقة الرسمية ('+written+' خلية، '+skipped.length+' متروكة)');}
- catch(err){$('#export-report').innerHTML='<div class="alert bad">تعذّر التصدير: '+esc(err.message)+'</div>';}});
+  const msg='تم التصدير بالطريقة القديمة (إعادة تسلسل عبر SheetJS): كُتبت '+comp.targets.length+' خلية — انتبه: هذه الطريقة قد تغيّر نسخة الملف (تنسيق/حماية). '+(noteNoBytes?'استُعملت لأن الملف الأصلي غير موجود في ذاكرة الجلسة — استورد الملف من جديد لاستعمال الحقن.':'استُعملت بعد فشل الحقن باختيارك.')
+   +' القيم المؤكدة بعد إعادة القراءة: '+verifiedWritten+' من '+comp.targets.length+'، خلايا قبل: '+before+'، بعد: '+after+'.'
+   +(comp.filledSkipped?' تُخطِّت '+comp.filledSkipped+' خلية مملوءة.':'')
+   +(comp.skipped.length?' تُركت '+comp.skipped.length+' صفوف.':'');
+  $('#export-report').innerHTML='<div class="alert warn">'+esc(msg)+'</div>'
+   +(comp.skipped.length?'<div class="alert warn mt">صفوف تُركت مع السبب:<br>'+comp.skipped.slice(0,20).map(esc).join('<br>')+(comp.skipped.length>20?'<br>…و'+(comp.skipped.length-20)+' أخرى':'')+'</div>':'');
+  logAct('تصدير بالطريقة القديمة ('+comp.targets.length+' خلية)');
+  return {written:comp.targets.length,verifiedWritten,skipped:comp.skipped,filledSkipped:comp.filledSkipped,out};
+}
+$('#btn-export-surgical').addEventListener('click',()=>{runInjectExport();});
+
 $('#btn-export-new').addEventListener('click',()=>{const year=+$('#dig-year').value;
  /* ملف جديد بورقة لكل مادة — أعمدة كل ورقة مطابقة حرفيًا لأعمدة ملف تلك المادة، والملاحظات تحمل التقدير والملاحظة معًا */
  const subs=SUBJECTS[year];const pupils=visiblePupils();
@@ -1630,7 +2064,7 @@ $('#btn-bulk-appr').addEventListener('click',async()=>{const rows=visiblePupils(
   p.obs=nt?(ap+' — '+nt):ap;p.obsLocked=true;});
  save();renderDigTable();toast('طُبّق التقدير «'+ap+'» على '+rows.length+' تلميذًا');logAct('تطبيق شامل للتقدير «'+ap+'» على '+rows.length+' تلميذًا');});
 $('#appr-confirm').addEventListener('change',()=>{const c=$('#appr-confirm').checked;
- $('#appr-status').textContent=c?'التقديرات والملاحظات مؤكَّدة — ستُرحَّل في التصدير الجراحي القادم مع العلامات.':'لم تُؤكَّد التقديرات بعد — التصدير الجراحي يكتب العلامات فقط حتى التأكيد.';
+ $('#appr-status').textContent=c?'التقديرات والملاحظات مؤكَّدة — ستُرحَّل في الترحيل القادم مع العلامات.':'لم تُؤكَّد التقديرات بعد — الترحيل يكتب العلامات فقط حتى التأكيد.';
  if(c)toast('أُكّدت التقديرات والملاحظات للترحيل');});
 
 /* ================= محرر نطاقات التقدير (v1.3) ================= */
