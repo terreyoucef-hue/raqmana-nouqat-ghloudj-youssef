@@ -746,6 +746,37 @@ function detectSubjectByTab(sheetName){
   for(const pair of TAB_SUBJECTS){const pn=normTabName(pair[0]);if(pn.length>6&&base.indexOf(pn)>=0)return pair[1];}
   return null;
 }
+/* ================= v1.9.1 — أسماء قصيرة كما تُطبع على الورقة المصوَّرة =================
+   قراءة Vision تعيد التسمية كما هي مطبوعة («إسلامية»، «علمية»، «مدنية»، «تاريخ
+   وجغرافيا»، «تشكيلية»، «موسيقية»، «ق +مح») لا الاسم القانوني الكامل؛ فتُطابَق
+   التسمية القصيرة هنا أولًا — بعد التطبيع — قبل محرك الاختصارات v1.8 وبصمة
+   الأعمدة، ولا تُرفَض كـ«غير معروفة» إلا بعد استنفاد الثلاثة. المفاتيح بصيغة
+   normShortName (الهمزة موحَّدة، « و » و« + » مطويّتان). */
+function normShortName(s){return digNormLabel(s||'').replace(/\s*\+\s*/g,'+').replace(/\s*و\s*/g,'و').replace(/\s+/g,' ').trim();}
+const PHOTO_SUBJECT_SHORT={
+ 'اسلامية':'isl','علمية':'sci','مدنية':'civ',
+ 'تاريخوجغرافيا':'histgeo','التاريخوالجغرافيا':'histgeo','تاريخ':'hist',
+ 'تشكيلية':'art','موسيقية':'music',
+ 'بدنية':'pe','رياضية':'pe','ت بدنية':'pe','التربية البدنية':'pe',
+ 'فرنسية':'fr','انجليزية':'en','عربية':'ar','رياضيات':'math'};
+const PHOTO_LABEL_SHORT={
+ 'ق+مح':'reading','تعبيروتواصل':'oral','انتاج كتابي':'writing',
+ 'كتابةواملاء':'writing','اعدادوحساب':'numbers','مقاديرقياس':'measure',
+ 'تنظيم معطيات':'data','فضاءهندسة':'geometry','اختبار':'exam',
+ 'معدل التقويم':'contAvg','تقويم مستمر':'contAvg','م ت م':'contAvg','م.ت.م':'contAvg'};
+/* مكوّنات الرياضيات وحدها تحدّد مادتها (اللغات الثلاث تشترك في مكوّناتها فتبقى
+   للمادة الحالية) — لتوجيه أعمدة الرياضيات في ورقة بلا sub. */
+const PHOTO_COMP_SUBJECT={
+ 'اعدادوحساب':'math','مقاديرقياس':'math','تنظيم معطيات':'math','فضاءهندسة':'math'};
+function resolvePhotoSubject(name){
+  if(!name)return null;
+  const byTab=detectSubjectByTab(name);if(byTab)return byTab;
+  const k=normShortName(name);if(PHOTO_SUBJECT_SHORT[k])return PHOTO_SUBJECT_SHORT[k];
+  return null;}
+function isKnownSubjectKey(k){
+  if(!k)return false;
+  for(const y in SUBJECTS){if((SUBJECTS[y]||[]).some(s=>s.k===k))return true;}
+  return TAB_SUBJECTS.some(p=>p[1]===k);}
 function normForMatch(s){return digNormLabel(s||'').replace(/\s*و\s*/g,'و');}
 /* بصمة الأعمدة: تميّز الرياضيات وحدها (مكوّناتها ورموزها لا تشبه غيرها)؛
    أما الأوراق أحادية المكوّن واللغات فبصمتها مشتركة ولا تُغني عن اسم التبويب. */
@@ -775,6 +806,8 @@ function sheetYearSection(meta,sheetName){
 }
 /* كشف مادة التخصص من اسم الورقة وعناوين أعمدتها — مع فرز يدوي دائم في الواجهة */
 function detectSubject(labels,sheetName){
+ /* v1.9.1 — جرّب الأسماء القصيرة أولًا (كما تُطبع على الورقة: «إسلامية»، «علمية»...) */
+ for(const nm of [sheetName].concat(labels||[])){const rs=resolvePhotoSubject(nm);if(rs)return rs;}
  const hay=(String(sheetName||'')+' '+((labels||[]).join(' '))).toLowerCase();
  const has=(...ks)=>ks.some(k=>hay.includes(k.toLowerCase()));
  if(has('التربية البدنية','البدنية والرياضية','education physique','eps'))return 'pe';
@@ -990,6 +1023,11 @@ function digAutoSlot(label, mapKey){
   const n = digNormLabel(label);
   const saved = (state.digMaps||{})[mapKey];
   if(saved && saved[n]) return saved[n];
+  /* v1.9.1 — الأسماء القصيرة كما تُطبع على الورقة: عمود عنوانه اسم مادة قصير
+     («إسلامية») هو علامة تلك المادة الوحيدة؛ ومكوّن قصير بمسافاته يُحلّ مباشرة. */
+  const sn = normShortName(label);
+  if(PHOTO_SUBJECT_SHORT[sn]) return 'mark';
+  if(PHOTO_LABEL_SHORT[sn]) return PHOTO_LABEL_SHORT[sn];
   const syn = digPaperSlot(label);
   if(syn) return syn;
   if(n === 'المعدل') return 'subjAvg';
@@ -1550,9 +1588,11 @@ async function smartImportFiles(files){const list=Array.from(files||[]);if(!list
 function renderDoubts(){const scr=$('#doubt-screen');if(!scr)return;
  const open=openDoubts();const total=doubtList.length;
  const cnt=$('#doubt-count');
- if(cnt)cnt.textContent=open.length+' عنصر فيه شك من أصل '+smartStats.total+' صفًا — اعتُمد آليًا '+smartStats.auto;
+ /* v1.9.1 — العدّاد يحسب نفس العناصر الظاهرة: المفتوح منها من أصل كل المشكوك فيه،
+    و«اعتُمد آليًا» صفوف اعتُمدت فعلًا (تُحسب في autoRouteVisionRows ولو جزئيًا). */
+ if(cnt)cnt.textContent=open.length+' عنصر فيه شك مفتوح من أصل '+total+' عنصرًا مشكوكًا فيه — اعتُمد آليًا '+smartStats.auto+' صفًا';
  const sum=$('#doubt-summary');
- if(sum)sum.textContent=total?('رُوجع '+total+' عنصرًا مشكوكًا فيه منذ بداية الجلسة — ما حُلّ منها يُخفى هنا.'):'';
+ if(sum)sum.textContent=total?('رُوجع '+total+' عنصرًا مشكوكًا فيه منذ بداية الجلسة (المفتوح منها '+open.length+').'):'';
  const list=$('#doubt-list');if(!list)return;
  if(!doubtList.length){list.innerHTML='<div class="alert ok">لا شكوك — كل ما استُورد كان واضحًا واعتُمد آليًا بصمت.</div>';return;}
  list.innerHTML=doubtList.map(d=>{
@@ -1634,14 +1674,14 @@ $('#btn-adopt-doubts').addEventListener('click',()=>{let n=0;
  openDoubts().forEach(d=>{d.status='skipped';n++;});
  smartStats.doubts=0;renderDoubts();smartImportReport();
  const rep=$('#doubt-report');
- if(rep)rep.innerHTML='<div class="alert warn">اعتُمدت العلامات: '+(n?('تُخطّي '+n+' عنصرًا مشكوكًا وسُجّلت في التقرير — لم تُرحَّل.'):'لا شكوك مفتوحة.')+' راجع الآن الملاحظات العامة ثم أكّد الترحيل.</div>';
+ if(rep)rep.innerHTML='<div class="alert warn">اعتُمدت العلامات: '+(n?('تُخطّي '+n+' عنصرًا مشكوكًا وسُجّلت في التقرير — لم تُرحَّل.'):(doubtList.length?('لا شكوك جديدة — والشكوك السابقة مسجَّلة أدناه ولم تُرحَّل.'):'لا شكوك مفتوحة.'))+' راجع الآن الملاحظات العامة ثم أكّد الترحيل.</div>';
  renderNotesReview();
  const nr=$('#notes-review-card');if(nr&&nr.scrollIntoView)nr.scrollIntoView();});
 $('#btn-skip-all-doubts').addEventListener('click',()=>{let n=0;
  openDoubts().forEach(d=>{d.status='skipped';n++;});
  smartStats.doubts=0;renderDoubts();smartImportReport();
  const rep=$('#doubt-report');
- if(rep)rep.innerHTML='<div class="alert warn">تُخطّي '+n+' عنصرًا مشكوكًا وسُجّلت في التقرير — لم تُرحَّل.</div>';});
+ if(rep)rep.innerHTML='<div class="alert warn">'+(n?('تُخطّي '+n+' عنصرًا مشكوكًا وسُجّلت في التقرير — لم تُرحَّل.'):(doubtList.length?'لا شكوك جديدة — والشكوك السابقة مسجَّلة أدناه ولم تُرحَّل.':'لا شكوك مفتوحة.'))+'</div>';});
 /* ============ توجيه صفوف Vision آليًا: الواضح يُعتمد بصمت، المشكوك إلى شاشة الشك ============ */
 function visionRowIssues(r,sub,year){const mm=mapScanMarks(r.marks||[],sub,year);
  const dropped=[],unreadable=[],unknown=[];
@@ -1665,9 +1705,22 @@ function applyVisionMarks(p,sub,mm){if(!p||!sub||!mm)return;
    (اسم المادة كما هو مكتوب في الورقة المجمّعة)؛ بلا sub تذهب لمادة الصورة. */
 function splitVisionMarksBySub(marks,defaultSub){
   const groups={};const order=[];
+  /* v1.9.1 — أعمدة الورقة المجمّعة مرتبة حسب المادة (عربية ثم رياضيات ثم المواد
+     الأحادية): «المادة الحالية» تتبع آخر مادة حُلّت في الصف، فعمود بلا sub (كعمود
+     «الاختبار» الثاني بعد مكوّنات الرياضيات) ينتمي للمادة التي سبقته في ترتيب
+     الأعمدة لا للمادة الافتراضية؛ والخام يُبقى خامًا ولا يُخمَّن. */
+  let cur=defaultSub||'';
   (marks||[]).forEach(m=>{
-    let k=defaultSub||'';
-    if(m&&m.sub){const byTab=detectSubjectByTab(m.sub);k=byTab||String(m.sub).trim();}
+    let k='';
+    if(m&&m.sub){
+      const rs=resolvePhotoSubject(m.sub);
+      if(rs){k=rs;cur=rs;}
+      else{const rl=m.label?resolvePhotoSubject(m.label):null;
+        if(rl){k=rl;cur=rl;}else k=String(m.sub).trim();}
+    }else if(m&&m.label){
+      const rs=resolvePhotoSubject(m.label)||PHOTO_COMP_SUBJECT[normShortName(m.label)];
+      if(rs){k=rs;cur=rs;}else k=cur;
+    }else k=cur;
     if(!k)return;
     if(!groups[k]){groups[k]=[];order.push(k);}
     groups[k].push(m);
@@ -1677,9 +1730,23 @@ function splitVisionMarksBySub(marks,defaultSub){
 function autoRouteVisionRows(rows,photo){const y=+$('#dig-year').value;let autoN=0;
  (rows||[]).forEach(r=>{
   /* v1.9 — ورقة مجمّعة: كل علامة تحمل مادتها (حقل sub)؛ وورقة مادة واحدة: مادة الصورة */
-  const groups=splitVisionMarksBySub(r.marks||[],photo.subject||detectSubjectByTab(photo.section)||curSubject());
+  /* v1.9.1 — احتياط أخير للمادة الافتراضية: إن لم تُعرف مادة الصورة، جرّب تسميات
+     الأعمدة نفسها (قد يكون أحدها اسم مادة قصيرًا). */
+  let defSub=photo.subject||detectSubjectByTab(photo.section)||curSubject();
+  if(!defSub){for(const mm of (r.marks||[])){const rs=resolvePhotoSubject(mm&&mm.label);if(rs){defSub=rs;break;}}}
+  const groups=splitVisionMarksBySub(r.marks||[],defSub);
   const pupilLabel=(r.surname||'')+' '+(r.name||'');
-  if(!groups.length){addDoubt({kind:'subject',sheet:photo.name,sub:'',comp:'',value:'',reason:'تعذّر التعرّف على مادة الصورة «'+photo.name+'» آليًا',source:'قراءة صورة',data:{photo:photo.name,row:r}});return;}
+  smartStats.total++;
+  if(!groups.length){
+   const labels=(r.marks||[]).map(m=>m&&m.label).filter(Boolean);
+   if(!labels.length)return; /* v1.9.1 — صف فارغ بلا علامات (ورقة نصف مملوءة): يُتخطَّى بصمت، لا شك «مادة غير معروفة» */
+   const anyResolved=labels.some(l=>resolvePhotoSubject(l)||digAutoSlot(l,digMapKey('',YEAR_NAMES[y]||('السنة '+y))));
+   if(anyResolved){ /* v1.9.1 — تسميات تُحلّ: تُرحَّل إلى المادة الحالية بدل شك «مادة غير معروفة» */
+    const cs=curSubject();
+    if(cs){const g2=splitVisionMarksBySub(r.marks||[],cs);if(g2.length){groups.push.apply(groups,g2);}}
+   }
+   if(!groups.length){addDoubt({kind:'subject',sheet:photo.name,sub:'',comp:'',value:'',reason:'تعذّر التعرّف على مادة الصورة «'+photo.name+'» آليًا',source:'قراءة صورة',data:{photo:photo.name,row:r}});return;}
+  }
   /* v1.9 — مطابقة الصور بالاسم واللقب (بلا رقم تعريف) */
   const fm=findPupilForPhoto(r,photo.section);
   if(!fm.p){
@@ -1689,6 +1756,8 @@ function autoRouteVisionRows(rows,photo){const y=+$('#dig-year').value;let autoN
   }
   let appliedGroups=0;
   groups.forEach(([sub,marks])=>{
+   /* v1.9.1 — مادة غير معروفة فعلًا («ورقة 1»): شك لا تخمين، ولا تُرحَّل تحت مفتاح وهمي */
+   if(!isKnownSubjectKey(sub)){addDoubt({kind:'subject',sheet:photo.name,sub,comp:'',value:'',reason:'مادة غير معروفة في الصورة: «'+sub+'» — لم تُرحَّل علاماتها',source:'قراءة صورة',data:{photo:photo.name,row:r,sub}});return;}
    const iss=visionRowIssues({marks},sub,y);
    if(iss.unreadable.length){addDoubt({kind:'vision-low',sheet:photo.name,sub,comp:'',value:'',reason:'خلايا لم تُقرأ بوضوح في صف «'+pupilLabel.trim()+'»: '+iss.unreadable.map(u=>u.label).join('، '),source:'قراءة صورة',data:{photo:photo.name,row:r,sub,mm:iss.mm,pupilId:fm.p.id}});return;}
    if(iss.dropped.length){addDoubt({kind:'mark',sheet:photo.name,sub,comp:iss.dropped[0].label,value:iss.dropped[0].value,reason:'علامة مرفوضة ('+iss.dropped[0].state+') في صف «'+pupilLabel.trim()+'» — لم تُرحَّل',source:'قراءة صورة',data:{photo:photo.name,row:r,sub,mm:iss.mm,pupilId:fm.p.id}});return;}
@@ -1696,7 +1765,7 @@ function autoRouteVisionRows(rows,photo){const y=+$('#dig-year').value;let autoN
    applyVisionMarks(fm.p,sub,iss.mm);
    appliedGroups++;
   });
-  if(appliedGroups){smartStats.imported++;if(appliedGroups===groups.length){smartStats.auto++;autoN++;}}
+  if(appliedGroups){smartStats.imported++;smartStats.auto++;if(appliedGroups===groups.length){autoN++;}}
  });
  save();renderDigTable();renderDash();smartImportReport();
  return autoN;}
@@ -2162,7 +2231,9 @@ function mapScanMarks(marks,subKey,year){marks=Array.isArray(marks)?marks:[];
   const slot=digAutoSlot(lab,mapKey);
   if(slot==='exam'){exams.push(chk.value);return;}
   if(slot==='contAvg'){if(sub.t==='cont')contSingle=chk.value;return;}
-  if(slot==='mark'){contSingle=chk.value;return;}
+  /* v1.9.1 — عمود عنوانه اسم المادة نفسه («إسلامية»): علامتها الوحيدة؛
+     لمادة الامتحان فقط تذهب للاختبار، ولمادة التقويم تذهب للتقويم المستمر. */
+  if(slot==='mark'){if(sub.t==='exam'){exams.push(chk.value);}else{contSingle=chk.value;}return;}
   if(slot==='subjAvg'||slot==='appr')return;
   if(!slot)return; /* بلا خانة: تُترك للمراجعة اليدوية — لا تُخزَّن بمفتاح خام */
   const key=slot.indexOf('c:')===0?lab.trim():digSlotToLabel(slot,subKey,yr);
@@ -2204,6 +2275,8 @@ function visionRowsToReview(rows,photo){(rows||[]).forEach(r=>{
   const groups=splitVisionMarksBySub(r.marks||[],photo.subject||detectSubjectByTab(photo.section)||detectSubject((r.marks||[]).map(m=>m.label),photo.section)||curSubject());
   const m=findPupilFor(r,photo.section);
   groups.forEach(([sub,marks])=>{
+   /* v1.9.1 — مادة غير معروفة فعلًا: لا صف مراجعة تحت مفتاح وهمي */
+   if(!isKnownSubjectKey(sub)){addDoubt({kind:'subject',sheet:photo.name,sub,comp:'',value:'',reason:'مادة غير معروفة في الصورة: «'+sub+'» — لم تُرحَّل علاماتها',source:'قراءة صورة',data:{photo:photo.name,row:r,sub}});return;}
    const mm=mapScanMarks(marks,sub,+$('#dig-year').value);
    if(mm.cont==null&&mm.exam==null&&!Object.keys(mm.comp||{}).length)return; /* صف بلا علامات صالحة */
    reviewRows.push({r,photo:photo.name,section:photo.section,sub,comp:mm.comp,cont:mm.cont,exam:mm.exam,contParts:mm.contParts,match:m,manualId:'',checked:m.p!=null});
